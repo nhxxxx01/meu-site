@@ -437,7 +437,7 @@ function tip(txt){if(txt==null)return '';const used=new Set();let n=0;
 /* ================= mundo ================= */
 const W=2400,H=1100,PR=20,SPEED=270,TASKS=3;
 const FASEN=['','Turno da manhã','Turno da tarde','Plantão da noite'];
-const FASED=['','Equipamentos, cabos e Wi-Fi.','IP, gateway, DHCP, VLAN, portas e comandos.','Sub-redes, NAT, firewall, loops e ataques.'];
+const FASED=['','Equipamentos, cabos e Wi-Fi. Com dicas abertas, menos alternativas e seta até a tarefa.','IP, gateway, DHCP, VLAN, portas e comandos.','Sub-redes, NAT, firewall, loops e ataques.'];
 const ROOMS=[{s:0,x:60,y:60,w:480,h:360,top:1},{s:1,x:660,y:60,w:480,h:360,top:1},{s:2,x:1260,y:60,w:480,h:360,top:1},{s:-1,x:1860,y:60,w:480,h:360,top:1,n:'Copa'},
  {s:3,x:60,y:680,w:480,h:360,top:0},{s:-1,x:660,y:680,w:480,h:360,top:0,n:'TI'},{s:4,x:1260,y:680,w:480,h:360,top:0},{s:-1,x:1860,y:680,w:480,h:360,top:0,n:'Data Center'}];
 ROOMS.forEach(r=>{if(r.s>=0)r.n=SECT[r.s].n});
@@ -460,7 +460,7 @@ const COLORS=['#ff5d73','#4f9dff','#4fe0b5','#ffc857','#b18cff','#ff9f5a','#eeea
 const COLN=['Coral','Azul','Menta','Amarelo','Lilás','Laranja','Branco','Rosa'];
 const HATS=['Nenhum','Boné','Fone','Capacete','Óculos','Laço','Coroa','Cartola','Gorro de Natal','Chapéu de cowboy','Bigode','Orelhas de gato','Moicano','Auréola'];
 const LVN=['','Explorador','Técnico','Especialista'];
-const LVP=[null,{sab:75000,kcd:32000,meet:110000,vr:330},{sab:60000,kcd:26000,meet:95000,vr:300},{sab:48000,kcd:22000,meet:85000,vr:270}];
+const LVP=[null,{sab:100000,kcd:40000,meet:120000,vr:390},{sab:60000,kcd:26000,meet:95000,vr:300},{sab:48000,kcd:22000,meet:85000,vr:270}];
 const hit=(x,y)=>{for(const w of WALLS){const cx=Math.max(w[0],Math.min(x,w[0]+w[2])),cy=Math.max(w[1],Math.min(y,w[1]+w[3])),dx=x-cx,dy=y-cy;if(dx*dx+dy*dy<PR*PR)return true}return false};
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const spawn=i=>{const a=i/6*Math.PI*2-Math.PI/2;return {x:TABLE.x+Math.cos(a)*175,y:TABLE.y+Math.sin(a)*92}};
@@ -653,7 +653,7 @@ function hostStart(ids){const now=Date.now();const order=ids||players().slice(0,
  const md=order.length>=4?'inf':'coop';const pl={};
  order.forEach((id,i)=>{const pr=solo?{n:ME.n||'Você',c:ME.c,h:ME.h}:(PM[id]&&PM[id].presence)||{};pl[id]={n:String(pr.n||'Jogador').slice(0,14),c:(pr.c|0)%8,h:(pr.h|0)%HATS.length,al:1,tk:shuf(ST.map(s=>s.id)).slice(0,TASKS),dn:0,tot:0,em:1}});
  const lv=G&&(G.lv0||G.lv)||1;G={ph:'play',lv,lv0:lv,fase:1,nf:4-lv,md,order,pl,k:md==='inf'?encK(pick(order)):'',sec:[0,0,0,0,0],sab:null,bodies:[],meet:null,res:null,win:null,tp:(G&&G.tp||0)+1,kr:now+18000,sr:now+22000,st:now,n:(G&&G.n||0)+1};
- autoSab=now+28000;for(const p of peers){const a=p.presence&&p.presence.acts;if(Array.isArray(a))for(const x of a)if(x&&typeof x.s==='number')LS[p.peer]=Math.max(LS[p.peer]||0,x.s)}hostPublish(true);onState()}
+ autoSab=now+(lv===1?50000:28000);for(const p of peers){const a=p.presence&&p.presence.acts;if(Array.isArray(a))for(const x of a)if(x&&typeof x.s==='number')LS[p.peer]=Math.max(LS[p.peer]||0,x.s)}hostPublish(true);onState()}
 let lastG=0,gDirty=false,goneSince={};
 function hostPublish(force){if(!G)return;G.st=Date.now();if(R)pubMe();lastG=Date.now();gDirty=false;if(force)onState()}
 function posOf(id){if(id===myPeer)return me;const p=PM[id];return p&&p.presence&&typeof p.presence.x==='number'?{x:p.presence.x,y:p.presence.y}:null}
@@ -733,11 +733,11 @@ function drawCorner(){const c=$('#mini');if(!c||!G)return;const x=c.getContext('
  const pulse=5+2*Math.sin(Date.now()/200);x.fillStyle='rgba(255,255,255,.3)';x.beginPath();x.arc(me.x*s,me.y*s,pulse+3,0,7);x.fill();x.fillStyle='#fff';x.beginPath();x.arc(me.x*s,me.y*s,5,0,7);x.fill()}
 
 /* ================= minigames ================= */
-function openTask(st){const lv=G.lv,fake=amH();MG={st,lv,fake,kind:st.t,hint:lv===1&&st.t==='crimp'};MG.s=genMG(st.t,lv,st);mgRender()}
-function openFix(s){const I=INC.find(i=>i.id===G.sab.i);MG={fix:s,lv:G.lv,kind:'diag',hint:false};MG.s=genMG('diag',G.lv,{sec:s},I);mgRender()}
+function openTask(st){const lv=G.lv,fake=amH();MG={st,lv,fake,kind:st.t,hint:lv===1&&st.t!=='patch'};MG.s=genMG(st.t,lv,st);mgRender()}
+function openFix(s){const I=INC.find(i=>i.id===G.sab.i);MG={fix:s,lv:G.lv,kind:'diag',hint:G.lv===1};MG.s=genMG('diag',G.lv,{sec:s},I);mgRender()}
 function genMG(k,lv,st,I){
  if(k==='crimp'){const std=lv===3?pick(['A','B']):'B';return {std,pool:shuf(ORD[std]),placed:[],msg:''}}
- if(k==='patch'){const ps=shuf(PAIRS[lv]).slice(0,4);return {ps,right:shuf(ps.map((p,i)=>i)),sel:null,ok:[],msg:''}}
+ if(k==='patch'){const ps=shuf(PAIRS[lv]).slice(0,lv===1?3:4);return {ps,right:shuf(ps.map((p,i)=>i)),sel:null,ok:[],msg:''}}
  if(k==='ip'){const s=st.sec,v=SECT[s].v,S=SECT[s].n;const h=20+rnd(180),o=SECT.filter(x=>x.v!==v)[rnd(4)].v;const F=[];
   if(lv<3){F.push({k:'IP do PC',o:[[`192.168.${v}.${h}`,''],[`192.168.${o}.${h}`,`Esse IP é da rede 192.168.${o}.x, de outro setor.`],[`192.168.${v}.1`,'Esse endereço já é do roteador (gateway). Daria conflito.']].concat(lv===2?[[`192.168.${v}.255`,'O .255 é o endereço de broadcast da rede, não pode ir num PC.']]:[])});
    F.push({k:'Máscara',o:[['255.255.255.0',''],['255.255.255.255','Essa máscara deixa o PC sozinho, sem rede nenhuma.'],['0.0.0.0','Máscara 0.0.0.0 não define rede nenhuma.']]});
@@ -750,10 +750,10 @@ function genMG(k,lv,st,I){
   F.push({k:'Gateway',o:[[`192.168.${v}.${b+1}`,''],[`192.168.${v}.${b+63}`,'Esse é o broadcast, não pode ser gateway.'],[`192.168.${v}.${b===0?129:1}`,'Esse endereço está fora da sub-rede do PC.']]});
   F.forEach(f=>f.ord=shuf(f.o.map((_,j)=>j)));return {F,sel:F.map(()=>null),res:null,txt:`${S} usa a sub-rede <b>192.168.${v}.${b}/26</b>. O gateway é o primeiro endereço utilizável da sub-rede.`,gw:`192.168.${v}.${b+1}`,ip:`192.168.${v}.${hh}`}}
  if(k==='diag'){I=I||pick(INC.filter(i=>i.lv===lv));const s=st.sec,c={S:SECT[s].n,V:SECT[s].v,H:11+rnd(230)};const out=I.o(c);const ks=Object.keys(out).filter(x=>{const t=TOOLS.find(y=>y.k===x);return t&&t.lv<=lv});
-  return {I,c,out,ks,show:Math.min(2,ks.length),opts:shuf([I.op[0],...shuf(I.op.slice(1)).slice(0,2)]),ans:null}}
+  return {I,c,out,ks,show:Math.min(2,ks.length),opts:shuf([I.op[0],...shuf(I.op.slice(1)).slice(0,lv===1?1:2)]),ans:null}}
  if(k==='equip'){if(lv===3){const q=pick(OSI);return {txt:q[1],ans:q[0],opts:shuf([q[0],...shuf(OSI.filter(x=>x!==q).map(x=>x[0])).slice(0,3)]),pick:null,exp:`${q[0]}: ${q[1]}`}}
-  const set=lv===1?EQ1:EQ2,k1=pick(set);return {key:k1,ans:EQ[k1][0],opts:shuf([k1,...shuf(set.filter(x=>x!==k1)).slice(0,3)]).map(x=>EQ[x][0]),pick:null,exp:`${EQ[k1][0]}: ${EQ[k1][1]}`}}
- if(k==='quiz'){const q=pick(Q[lv]);return {q,opts:shuf(q.o),pick:null}}}
+  const set=lv===1?EQ1:EQ2,k1=pick(set);return {key:k1,ans:EQ[k1][0],opts:shuf([k1,...shuf(set.filter(x=>x!==k1)).slice(0,lv===1?2:3)]).map(x=>EQ[x][0]),pick:null,exp:`${EQ[k1][0]}: ${EQ[k1][1]}`}}
+ if(k==='quiz'){const q=pick(Q[lv]);return {q,opts:shuf(lv===1?[q.o[0],...shuf(q.o.slice(1)).slice(0,2)]:q.o),pick:null}}}
 function done(topic){const m=MG;if(!m)return;if(topic)learned.add(topic);
  if(m.fix!==undefined){if(G.sab&&G.sab.s===m.fix)act('fix',m.fix)}else if(!m.fake)act('task',m.st.id);beep(880,.12)}
 function mgRender(){const m=MG;if(!m)return;const s=m.s,lv=m.lv;let h='';
@@ -861,7 +861,9 @@ function draw(tt){const c=cx,k=DPR*SC,cw=cv.width,ch=cv.height,pl=myPl(),ghost=!
  const list=[];for(const id of G.order){if(id===myPeer)continue;const p=G.pl[id];if(!p)continue;const d=disp[id];if(!d)continue;if(!p.al&&!ghost)continue;if(p.al&&!ghost&&dist(me,d)>VR)continue;list.push([d.y,()=>{bot(c,d.x,d.y,COLORS[p.c],p.h,d.f,d.m,tt,!p.al);label(c,d.x,d.y,p.n,id===near.kill)}])}
  list.push([me.y,()=>{bot(c,me.x,me.y,COLORS[pl.c],pl.h,me.f,me.mv,tt,ghost);label(c,me.x,me.y,pl.n,false,1)}]);list.sort((a,b)=>a[0]-b[0]).forEach(x=>x[1]());
  if(!ghost){c.setTransform(1,0,0,1,0,0);const R2=VR*k,g=c.createRadialGradient(cw/2,ch/2,R2*.55,cw/2,ch/2,R2);g.addColorStop(0,'rgba(8,5,12,0)');g.addColorStop(1,'rgba(8,5,12,.93)');c.fillStyle=g;c.fillRect(0,0,cw,ch)}
+ if(!ghost||true)taskArrow(c,cw,ch,ghost?600:VR,tt);
  if(G.sab&&G.ph==='play'){c.setTransform(1,0,0,1,0,0);const p=SWP[G.sab.s],dx=p.x-me.x,dy=p.y-me.y,d=Math.hypot(dx,dy);if(d>VR*.8){const a=Math.atan2(dy,dx),rr2=Math.min(cw,ch)*.38;c.save();c.translate(cw/2+Math.cos(a)*rr2,ch/2+Math.sin(a)*rr2);c.rotate(a);c.fillStyle='#ff5d73';c.beginPath();c.moveTo(18*DPR,0);c.lineTo(-10*DPR,-12*DPR);c.lineTo(-10*DPR,12*DPR);c.closePath();c.fill();c.restore()}}}
+function taskArrow(c,cw,ch,VR,tt){if(G.lv!==1||G.ph!=='play'||amH())return;const pl=myPl();let best=null,bd=1e9;pl.tk.forEach((id,i)=>{if(pl.dn&(1<<i))return;const st=ST[id],d=dist(me,st);if(d<bd){bd=d;best=st}});if(!best||bd<VR*.75)return;const a=Math.atan2(best.y-me.y,best.x-me.x),r=Math.min(cw,ch)*.3,pulse=1+.12*Math.sin(tt*5);c.setTransform(1,0,0,1,0,0);c.save();c.translate(cw/2+Math.cos(a)*r,ch/2+Math.sin(a)*r);c.rotate(a);c.scale(pulse*DPR,pulse*DPR);c.fillStyle='#ffc857';c.strokeStyle='rgba(0,0,0,.5)';c.lineWidth=2;c.beginPath();c.moveTo(20,0);c.lineTo(-10,-14);c.lineTo(-4,0);c.lineTo(-10,14);c.closePath();c.fill();c.stroke();c.restore()}
 function label(c,x,y,n,tgt,meFlag){c.font='800 14px Manrope,sans-serif';c.textAlign='center';c.lineWidth=4;c.strokeStyle='rgba(0,0,0,.7)';c.strokeText(n,x,y-46);c.fillStyle=tgt?'#ff5d73':meFlag?'#fff':'#e8e0f4';c.fillText(n,x,y-46);c.textAlign='left'}
 setInterval(()=>{if(isHost)hostTick();else if(R&&view==='game'&&Date.now()-hostSeen>8000&&G&&G.ph!=='lobby'){G=null;home('O anfitrião saiu da sala. A partida acabou.');try{R.leave()}catch(e){}R=null}
  if(OVK&&OVK[0]==='M'){const el=$('#mt');if(el&&G&&G.meet){const s=Math.max(0,Math.ceil((G.meet.end-hnow())/1000));el.textContent=`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`}}
