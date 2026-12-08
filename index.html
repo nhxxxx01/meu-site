@@ -621,7 +621,7 @@ function needName(){const n=(ME.n||'').trim();if(!n){const i=$('#nm');if(i){i.fo
 async function createRoom(){if(!needName())return;code=String(1000+rnd(9000));isHost=true;await enter()}
 async function joinRoom(c){if(!needName())return;if(!/^\d{4}$/.test(c)){home('Digite o código de 4 números da sala.');return}code=c;isHost=false;await enter()}
 async function enter(){lob('<h2>Entrando na sala…</h2>');try{R=await ROOM.join('hi-'+code)}catch(e){R=null;isHost=false;home('Não deu para entrar na sala agora. Tente de novo.');return}
- solo=false;G=isHost?{ph:'lobby',lv:2,st:Date.now()}:null;LAST={};hostSeen=Date.now();
+ solo=false;G=isHost?{ph:'lobby',lv:1,st:Date.now()}:null;LAST={};hostSeen=Date.now();
  R.onPeers(ch=>{peers=ch.peers;onPeers()});pubMe();waitRoom()}
 function leave(){try{if(R)R.leave()}catch(e){}R=null;isHost=false;G=null;solo=false;home()}
 function pubMe(extra){if(!R)return;const p={v:1,n:(ME.n||'').trim().slice(0,14),c:ME.c,h:ME.h,x:Math.round(me.x),y:Math.round(me.y),f:me.f,m:me.mv?1:0,acts};if(isHost){p.host=1;p.G=G}Object.assign(p,extra||{});R.presence(p).catch(()=>{})}
@@ -633,7 +633,7 @@ function onPeers(){PM={};for(const p of peers){PM[p.peer]=p;if(p.sameTab)myPeer=
  if(view==='wait'){const sig=JSON.stringify(players().map(p=>[p.peer,p.presence.n,p.presence.c,p.presence.h,p.presence.host]))+(G?G.ph+G.lv:'');if(sig!==LAST.wsig){LAST.wsig=sig;waitRoom()}}}
 function waitRoom(){if(!R)return;rerenderLobby=waitRoom;const ps=players(),taken=new Set(ps.filter(p=>!p.sameTab).map(p=>p.presence.c));
  if(ps.some(p=>!p.sameTab&&p.presence.c===ME.c&&myPeer&&p.peer<myPeer)){const free=[...Array(8).keys()].find(i=>!taken.has(i));if(free!==undefined){ME.c=free;saveMe();pubMe()}}
- const hostP=ps.find(p=>p.presence.host),lv=G?G.lv:2,running=G&&G.ph&&G.ph!=='lobby';
+ const hostP=ps.find(p=>p.presence.host),lv=G?G.lv:1,running=G&&G.ph&&G.ph!=='lobby';
  const plHtml=`<h3>Jogadores (${ps.length} de 6)</h3><ul class="plist">${ps.map(p=>`<li><img src="${botImg(COLORS[(p.presence.c|0)%8],(p.presence.h|0)%HATS.length,0)}" width="44" height="44" alt="">${esc(String(p.presence.n||'Sem nome').slice(0,14))}${p.sameTab?' <span class="mute">(você)</span>':''}${p.presence.host?' <span class="mute">· anfitrião</span>':''}</li>`).join('')}</ul>
  <p class="mute" style="margin-top:10px">${ps.length>=4?'Modo Infiltrado: um de vocês será o hacker.':'Com 2 ou 3 jogadores: modo cooperativo contra um vírus. Com 4 ou mais entra o hacker.'}</p>`;
  const wkey=[isHost,lv,running,!!hostP,ME.c,ME.h,[...taken].sort().join(),ps.length>6].join('|');
