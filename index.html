@@ -1,0 +1,875 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<title>Hacker Infiltrado</title>
+<meta name="description" content="Hacker Infiltrado: jogo de redes de computadores estilo dedução social, para 2 a 6 jogadores, cada um no seu celular.">
+<meta property="og:title" content="Hacker Infiltrado">
+<meta property="og:description" content="Alguém está sabotando a rede da empresa. Faça as tarefas de redes e descubra quem é o hacker.">
+<meta name="theme-color" content="#1a1424">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='8' y='18' width='48' height='34' rx='10' fill='%23ff5d73'/%3E%3Crect x='17' y='26' width='30' height='16' rx='5' fill='%23120d18'/%3E%3Crect x='22' y='30' width='5' height='7' rx='2' fill='%237ff3d6'/%3E%3Crect x='37' y='30' width='5' height='7' rx='2' fill='%237ff3d6'/%3E%3Cpath d='M20 18 15 6M44 18l5-12' stroke='%23a63a4c' stroke-width='3'/%3E%3C/svg%3E">
+<script>window.HI_RT={url:'https://fiinkozatkmenfmtuvpc.supabase.co',key:'sb_publishable_N5ovA-PAph2sNSgAtGA1yQ_DYWKj0lR'};</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Manrope:wght@400;600;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: jogo de festa ao vivo, tenso e engraçado, para quem nunca viu redes
+   IDEA: o escritório à noite visto de cima, com robôs-roteador fazendo plantão de TI
+   PICTURE: o próprio mapa jogável, com luz de lanterna, setores piscando e sabotagens
+   COLOUR+TYPE: tinta ameixa; menta = ok, âmbar = tarefa/dica, coral = hacker; Chakra Petch + Manrope, terminal JetBrains Mono
+   LAYOUT: tela cheia no jogo; botões grandes nos cantos ao alcance do polegar */
+:root{color-scheme:dark;--bg:#1a1424;--p1:#221a2e;--p2:#2c2240;--line:#3e3254;--ink:#f3eef8;--mute:#b6a9ca;--ok:#4fe0b5;--warn:#ffc857;--bad:#ff5d73;--paper:#f6f1e7;--pink:#21192b}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
+h1,h2,h3{font-family:'Chakra Petch',system-ui,sans-serif;line-height:1.05;margin:0 0 .35em;text-wrap:balance}
+h1{font-size:clamp(38px,8vw,64px)}h2{font-size:clamp(24px,4.5vw,34px)}h3{font-size:19px}
+p{margin:0 0 .7em}.mute{color:var(--mute)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.scr{position:fixed;inset:0;overflow-y:auto;padding:max(18px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 40px max(16px,env(safe-area-inset-left));background:radial-gradient(1200px 600px at 70% -10%,#2b2040,transparent),var(--bg)}
+.box{max-width:760px;margin:0 auto}
+.card{background:var(--p1);border:1px solid var(--line);border-radius:18px;padding:18px;margin:14px 0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:12px 18px;border-radius:12px;border:1px solid var(--line);background:var(--p2);color:var(--ink);font:800 16px Manrope,sans-serif;cursor:pointer;transition:transform .12s,background .15s}
+.btn:active{transform:scale(.97)}.btn:focus-visible,.opt:focus-visible,input:focus-visible{outline:3px solid var(--warn);outline-offset:2px}
+.btn.pri{background:var(--ok);color:#0f2a22;border-color:transparent}.btn.bad{background:var(--bad);color:#2b0a12;border-color:transparent}
+.btn.ghost{background:transparent}.btn.sm{min-height:44px;padding:8px 14px;font-size:14px}.btn[disabled]{opacity:.4;cursor:not-allowed}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+input.tx{width:100%;min-height:52px;border-radius:12px;border:1px solid var(--line);background:var(--p2);color:var(--ink);font:700 18px Manrope,sans-serif;padding:0 14px}
+.sw{width:46px;height:46px;border-radius:50%;border:3px solid transparent;cursor:pointer}
+.sw.sel{border-color:#fff;box-shadow:0 0 0 3px var(--bg) inset}.sw[disabled]{opacity:.25;cursor:not-allowed}
+.hats{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(92px,1fr))}.hat{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:44px;padding:6px 4px;border-radius:12px;border:2px solid var(--line);background:var(--p2);color:var(--ink);font:700 12px/1.2 Manrope,sans-serif;cursor:pointer;text-align:center}.hat.sel{border-color:var(--ok)}
+.prev{display:flex;gap:18px;align-items:center}
+.plist{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.plist li{display:flex;gap:12px;align-items:center;background:var(--p2);border-radius:12px;padding:8px 12px;font-weight:700}
+.code{font:700 clamp(44px,12vw,72px) 'JetBrains Mono',monospace;letter-spacing:.08em;color:var(--warn)}
+.note{border-left:4px solid var(--warn);background:rgba(255,200,87,.08);padding:10px 14px;border-radius:0 12px 12px 0}
+.lv{display:block;width:100%;text-align:left;background:var(--p2);border:2px solid var(--line);border-radius:14px;padding:12px 14px;color:var(--ink);font:15px/1.4 Manrope,sans-serif;cursor:pointer;margin-bottom:8px}
+.lv b{display:block;font:700 18px 'Chakra Petch',sans-serif}.lv.sel{border-color:var(--ok);background:#1f3332}
+.steps{padding-left:20px;margin:0}.steps li{margin-bottom:8px}
+</style>
+
+<div id="lob" class="scr"><div class="box"><h1>Hacker Infiltrado</h1><p class="mute">Carregando…</p></div></div>
+<canvas id="cv"></canvas>
+
+<style>
+#cv{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:none;background:#0d0a12}
+#hud{position:fixed;inset:0;pointer-events:none;display:none;z-index:3}
+#hud .top{position:absolute;top:calc(8px + env(safe-area-inset-top));left:calc(8px + env(safe-area-inset-left));right:calc(8px + env(safe-area-inset-right));display:flex;gap:8px;align-items:flex-start}
+.pill{pointer-events:auto;background:rgba(20,15,28,.88);border:1px solid var(--line);border-radius:12px;padding:6px 10px;font-size:13px;font-weight:700}
+#prog{flex:1}.bar{height:9px;border-radius:9px;background:#0d0a12;overflow:hidden;margin-top:4px}.bar i{display:block;height:100%;width:0;background:var(--ok);transition:width .4s}
+#role{white-space:nowrap}
+.hb{pointer-events:auto;min-width:44px;min-height:44px;border-radius:12px;border:1px solid var(--line);background:rgba(20,15,28,.88);color:var(--ink);font:800 13px Manrope,sans-serif;cursor:pointer;padding:0 10px}
+#tasks{position:absolute;left:calc(8px + env(safe-area-inset-left));top:calc(64px + env(safe-area-inset-top));max-width:min(270px,60vw);pointer-events:auto}
+#tasks ul{list-style:none;padding:0;margin:4px 0 0;font-size:13px;font-weight:600}
+#tasks li{padding:2px 0}#tasks li.d{color:var(--ok);text-decoration:line-through}
+#tasks summary{cursor:pointer;min-height:28px}
+#alert{position:absolute;top:calc(64px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);background:rgba(255,93,115,.94);color:#2b0a12;font-weight:800;border-radius:14px;padding:8px 14px;display:none;text-align:center;max-width:min(92vw,420px);animation:al 1s infinite alternate}
+@keyframes al{to{background:rgba(255,93,115,.7)}}
+#acts{position:absolute;right:calc(12px + env(safe-area-inset-right));bottom:calc(16px + env(safe-area-inset-bottom));display:flex;flex-wrap:wrap-reverse;justify-content:flex-end;gap:10px;max-width:190px;pointer-events:auto}
+.ab{width:84px;height:84px;border-radius:50%;border:3px solid rgba(255,255,255,.22);background:rgba(44,34,64,.92);color:#fff;font:800 13px/1.15 Manrope,sans-serif;display:grid;place-items:center;text-align:center;padding:6px;cursor:pointer;user-select:none}
+.ab[disabled]{opacity:.32;cursor:default}.ab.use{background:#23705a}.ab.rep{background:#8d5c10}.ab.kill{background:#8b1f35}.ab.sab{background:#5b2150}
+.ab[hidden]{display:none}.ab.vent{background:#3a3550}
+#mini{position:absolute;right:calc(8px + env(safe-area-inset-right));top:calc(64px + env(safe-area-inset-top));width:210px;height:97px;border-radius:10px;border:1px solid var(--line);background:rgba(13,10,18,.85);pointer-events:auto;cursor:pointer}
+#joy{position:fixed;width:124px;height:124px;margin:-62px 0 0 -62px;border-radius:50%;border:2px solid rgba(255,255,255,.28);background:rgba(255,255,255,.05);display:none;pointer-events:none;z-index:4}
+#joy i{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:rgba(255,255,255,.35)}
+#hint{position:absolute;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);font-size:13px;color:var(--mute);background:rgba(20,15,28,.7);padding:6px 12px;border-radius:99px;white-space:nowrap}
+@media(max-width:560px){#hint{display:none}.ab{width:76px;height:76px}#hud .top{flex-wrap:wrap}#prog{order:5;flex:1 1 100%}#tasks{top:calc(116px + env(safe-area-inset-top))}#alert{top:calc(196px + env(safe-area-inset-top));font-size:14px}#mini{top:calc(116px + env(safe-area-inset-top));width:150px;height:69px}#tasks{max-width:calc(100vw - 182px)}}
+</style>
+<div id="hud">
+  <div class="top">
+    <div id="prog" class="pill"><span id="progT">Tarefas da equipe</span><div class="bar"><i id="progB"></i></div></div>
+    <div id="role" class="pill">Técnico</div>
+    <button class="hb" id="bMap" type="button">Mapa</button>
+    <button class="hb" id="bGl" type="button">?</button>
+  </div>
+  <details id="tasks" class="pill" open><summary id="tasksT">Suas tarefas</summary><ul id="tasksL"></ul></details>
+  <canvas id="mini" width="420" height="194" aria-label="Minimapa: toque para ampliar"></canvas>
+  <div id="alert"></div>
+  <div id="hint">Ande com WASD ou setas · E usar · R reportar · Q desconectar · V duto</div>
+  <div id="acts">
+    <button class="ab use" id="aUse" type="button" disabled>Usar</button>
+    <button class="ab rep" id="aRep" type="button" disabled>Reportar</button>
+    <button class="ab kill" id="aKill" type="button" hidden disabled>Desconectar</button>
+    <button class="ab sab" id="aSab" type="button" hidden disabled>Sabotar</button>
+    <button class="ab vent" id="aVent" type="button" hidden>Duto</button>
+  </div>
+</div>
+<div id="joy"><i></i></div>
+
+<style>
+#ov{position:fixed;inset:0;z-index:10;background:rgba(10,7,14,.8);display:none;place-items:center;padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom))}
+#ov.show{display:grid}
+#ov>.card{width:100%;max-width:680px;max-height:100%;overflow-y:auto;margin:0;position:relative}
+.x{position:absolute;right:10px;top:10px;width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--p2);color:var(--ink);font:800 18px Manrope,sans-serif;cursor:pointer}
+.opt{display:block;width:100%;text-align:left;min-height:50px;margin:0 0 8px;padding:12px 14px;border-radius:12px;border:2px solid var(--line);background:var(--p2);color:var(--ink);font:600 15px/1.35 Manrope,sans-serif;cursor:pointer}
+.opt.sel{border-color:var(--warn)}.opt.right{border-color:var(--ok);background:rgba(79,224,181,.14)}.opt.wrong{border-color:var(--bad);background:rgba(255,93,115,.12)}.opt[disabled]{cursor:default}
+.vera{display:flex;gap:12px;align-items:flex-start;background:rgba(255,200,87,.08);border:1px solid rgba(255,200,87,.35);border-radius:14px;padding:12px 14px;margin:12px 0;font-size:15px}
+.vera b{color:var(--warn)}.vera img{flex:none;width:44px;height:44px}
+.fb{border-radius:14px;padding:12px 14px;margin:12px 0}.fb.ok{background:rgba(79,224,181,.12);border:1px solid var(--ok)}.fb.no{background:rgba(255,93,115,.1);border:1px solid var(--bad)}
+.term{background:#100b16;border:1px solid var(--line);border-radius:12px;padding:12px;font:12.5px/1.45 'JetBrains Mono',ui-monospace,monospace;white-space:pre-wrap;overflow-x:auto;color:#dff6ee;margin:0 0 10px}
+.term b{color:var(--warn);font-weight:700}
+.call{background:var(--paper);color:var(--pink);border-radius:4px 16px 16px 16px;padding:12px 14px;font-weight:700;margin:6px 0 12px}
+.slots{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;background:rgba(220,230,255,.12);border:2px solid rgba(220,230,255,.35);border-radius:10px 10px 4px 4px;padding:8px 6px;margin:8px 0}
+.slot{height:64px;border-radius:4px;background:#0d0a12;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;font:700 11px 'JetBrains Mono',monospace;color:var(--mute);padding-bottom:2px}
+.slot i{display:block;width:70%;flex:1;margin-bottom:3px;border-radius:2px}
+.wires{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.wire{min-height:48px;padding:0 10px 0 6px;border-radius:10px;border:2px solid var(--line);background:var(--p2);color:var(--ink);font:700 13px Manrope,sans-serif;display:flex;gap:8px;align-items:center;cursor:pointer}
+.wire i{width:34px;height:14px;border-radius:7px;display:block}
+.wire.shake{animation:sh .3s}@keyframes sh{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.pairs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pairs .opt{min-height:56px}.pairs .opt.done{border-color:var(--ok);background:rgba(79,224,181,.12)}
+.pairs .opt small{display:inline-block;min-width:22px;height:22px;border-radius:50%;background:var(--ok);color:#0f2a22;text-align:center;margin-right:6px;font-weight:800}
+.fld{margin:10px 0}.fld>b{display:block;margin-bottom:6px}
+.fld .row .opt{width:auto;flex:1 1 150px;margin:0;font-family:'JetBrains Mono',monospace}
+.eq{background:#e9e4f2;border-radius:14px;padding:10px;margin:8px 0}.eq svg{width:100%;height:auto;max-height:180px;display:block}
+.mg{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}
+.mgp{background:var(--p2);border:2px solid var(--line);border-radius:14px;padding:10px;text-align:center;font-weight:700;position:relative;color:var(--ink);font-family:Manrope,sans-serif;font-size:15px;cursor:pointer}
+.mgp.dead{opacity:.45}.mgp.sel{border-color:var(--warn)}.mgp .v{position:absolute;right:8px;top:6px;color:var(--ok);font-size:13px}
+.mgp img{width:64px;height:64px;display:block;margin:0 auto 4px}
+.timer{font:700 30px 'JetBrains Mono',monospace;color:var(--warn)}
+.big{font:700 clamp(30px,7vw,48px)/1.05 'Chakra Petch',sans-serif;margin:10px 0}
+#mm{width:100%;height:auto;border-radius:12px;display:block;background:#0d0a12}
+
+.tt{border-bottom:2px dotted var(--warn);cursor:help}
+#tipbox{position:fixed;display:none;z-index:60;background:#f6f1e7;color:#21192b;border-radius:12px;padding:10px 12px;font:600 14px/1.4 Manrope,sans-serif;box-shadow:0 12px 30px rgba(0,0,0,.45)}#tipbox b{color:#a05a00}
+dl.gl dt{font:700 16px 'Chakra Petch',sans-serif;color:var(--ok);margin-top:10px}dl.gl dd{margin:2px 0 0}
+</style>
+<div id="ov"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rnd=n=>Math.floor(Math.random()*n);
+const pick=a=>a[rnd(a.length)];
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const SECT=[{n:'Recepção',v:10},{n:'Financeiro',v:20},{n:'RH',v:30},{n:'Marketing',v:40},{n:'Diretoria',v:50}];
+const OUI={Dell:'D4:BE:D9',Lenovo:'8C:16:45',Apple:'3C:22:FB',Samsung:'5C:F6:DC'};
+/* ---------- perguntas: a primeira opção é a certa (embaralhadas na tela) ---------- */
+const Q={1:[
+ {q:'Para que serve um roteador?',o:['Ligar redes diferentes, como a rede da sua casa e a internet','Aumentar a voltagem da tomada','Guardar os arquivos da empresa','Imprimir documentos pela rede'],d:'O nome dá a pista: ele escolhe a "rota" que os dados seguem para sair da sua rede.',e:'O roteador conecta redes diferentes e decide por onde cada pacote vai. É ele que liga a rede da casa ou da empresa à internet.'},
+ {q:'Qual cabo normalmente liga um computador ao switch?',o:['Cabo de par trançado com conector RJ45','Cabo HDMI','Cabo USB','Cabo de antena de TV (coaxial)'],d:'O conector parece o do telefone fixo, só que um pouco mais largo, com 8 fiozinhos.',e:'O cabo de rede é de par trançado (8 fios em 4 pares) com conector RJ45 nas pontas.'},
+ {q:'O que é o Wi-Fi?',o:['Uma rede sem fio que usa ondas de rádio','Um tipo de cabo mais rápido','Um site de internet grátis','Um programa antivírus'],d:'Pense no seu celular conectado sem nenhum fio.',e:'Wi-Fi é a rede sem fio: os dados viajam por ondas de rádio entre o aparelho e o access point (ou roteador).'},
+ {q:'Para que serve um switch?',o:['Conectar vários aparelhos na mesma rede local','Converter o sinal da operadora em internet','Bloquear vírus','Aumentar o sinal do celular'],d:'Ele fica no rack, cheio de portinhas, e todos os PCs do setor se ligam nele.',e:'O switch é o "ponto de encontro" da rede local: liga vários computadores, impressoras e access points e entrega cada dado só para quem deve receber.'},
+ {q:'O que é um endereço IP?',o:['Um número que identifica um aparelho na rede','A senha do Wi-Fi','O nome do computador','A velocidade da internet'],d:'Funciona como o endereço de uma casa: é por ele que os dados acham o destino.',e:'O IP (ex.: 192.168.1.10) identifica cada aparelho na rede, como o endereço de uma casa numa rua.'},
+ {q:'O que significa LAN?',o:['Rede local, como a de uma casa ou de um escritório','Rede que cobre o planeta inteiro','Rede de satélites','Linha de telefone fixo'],d:'Local Area Network: a palavra "local" já diz quase tudo.',e:'LAN é a rede local, de uma casa, sala ou prédio. MAN cobre uma cidade e WAN liga lugares distantes, como a internet.'},
+ {q:'Qual é a função do modem?',o:['Traduzir o sinal da operadora (fibra, cabo) para a sua rede','Distribuir IP para os computadores da empresa','Organizar os cabos no rack','Guardar o backup'],d:'É a caixinha que a operadora instala e que recebe a fibra ou o cabo da rua.',e:'O modem converte o sinal que vem da operadora (fibra, cabo, rádio) em dados que a sua rede entende.'},
+ {q:'Qual destas é uma senha forte?',o:['Uma frase longa com letras, números e símbolos, diferente em cada site','Sua data de nascimento','123456','O nome do seu cachorro'],d:'Quanto mais difícil de adivinhar e mais longa, melhor.',e:'Senhas fortes são longas e misturam caracteres. Usar a mesma senha em vários lugares deixa tudo exposto se uma vazar.'},
+ {q:'O que o DNS faz?',o:['Traduz nomes de sites (google.com) em endereços IP','Deixa a internet mais rápida','Bloqueia sites proibidos','Guarda as senhas do navegador'],d:'É a "agenda de contatos" da internet: você sabe o nome, ele descobre o número.',e:'Computadores falam por números (IP). O DNS traduz o nome que você digita no número do servidor.'},
+ {q:'O que é um firewall?',o:['Uma barreira que filtra o que pode entrar e sair da rede','Um cabo resistente a fogo','Um antivírus de celular','Um tipo de roteador sem fio'],d:'Pense no porteiro de um prédio, que decide quem entra.',e:'O firewall aplica regras para permitir ou bloquear conexões, protegendo a rede de acessos indevidos.'},
+ {q:'Por que fazer backup?',o:['Para ter uma cópia dos arquivos se algo der errado','Para deixar o computador mais rápido','Para economizar energia','Para o Wi-Fi alcançar mais longe'],d:'Se o HD queimar ou um vírus apagar tudo, o que salva você?',e:'Backup é a cópia de segurança. Ele salva a empresa de defeitos, erros humanos e ataques como ransomware.'},
+ {q:'O cadeado e o "https" no navegador indicam que:',o:['A conexão com o site é criptografada','O site é do governo','A internet está rápida','O site não tem propaganda'],d:'O "S" no final vem de "seguro".',e:'HTTPS criptografa os dados entre você e o site. Ainda assim, confira se o endereço é o verdadeiro.'},
+ {q:'Qual equipamento cria a rede Wi-Fi numa empresa?',o:['Access point','Patch panel','Modem','Nobreak'],d:'É um "ponto de acesso" sem fio, geralmente preso no teto.',e:'O access point (AP) transmite o Wi-Fi e liga os aparelhos sem fio à rede cabeada.'}
+],2:[
+ {q:'Qual é a ordem das cores do padrão T568B (pinos 1 a 8)?',o:['Br-laranja, laranja, br-verde, azul, br-azul, verde, br-marrom, marrom','Br-verde, verde, br-laranja, azul, br-azul, laranja, br-marrom, marrom','Laranja, br-laranja, verde, br-verde, azul, br-azul, marrom, br-marrom','Azul, br-azul, laranja, br-laranja, verde, br-verde, marrom, br-marrom'],d:'No T568B o par laranja vem primeiro. O T568A começa pelo verde.',e:'T568B: branco-laranja, laranja, branco-verde, azul, branco-azul, verde, branco-marrom, marrom. O T568A troca os pares laranja e verde de lugar.'},
+ {q:'Um PC ficou com o IP 169.254.10.5. O que isso indica?',o:['Ele não conseguiu receber um IP do servidor DHCP','Ele está navegando normalmente','Ele está na VLAN de visitantes','Ele recebeu um IP público'],d:'169.254.x.x é o endereço que o Windows se dá sozinho quando ninguém responde.',e:'É o APIPA: sem resposta do DHCP, o Windows se dá um 169.254.x.x e não navega. Verifique cabo, DHCP e VLAN.'},
+ {q:'Qual comando mostra IP, máscara, gateway e DNS no Windows?',o:['ipconfig /all','ping','tracert','nslookup'],d:'O nome do comando é "configuração de IP".',e:'ipconfig mostra a configuração de rede; com /all aparecem também DNS, DHCP e endereço MAC.'},
+ {q:'Com a máscara 255.255.255.0, quantos hosts podem receber IP?',o:['254','256','255','24'],d:'São 256 endereços, mas 2 são reservados: o da rede e o de broadcast.',e:'/24 = 256 endereços. Tirando o endereço de rede e o de broadcast, sobram 254 para aparelhos.'},
+ {q:'Para que serve o gateway padrão?',o:['É o endereço do roteador usado para sair da rede local','É o servidor que guarda os sites','É o IP do access point','É o endereço de broadcast'],d:'Gateway = "portão". Por onde os pacotes saem do bairro?',e:'Quando o destino está fora da rede local, o PC manda o pacote para o gateway (o roteador), que encaminha para fora.'},
+ {q:'O que é uma VLAN?',o:['Uma divisão lógica do switch em redes separadas','Uma rede Wi-Fi mais rápida','Um tipo de cabo blindado','Um vírus de rede'],d:'Com ela um switch só funciona como se fossem vários switches separados.',e:'VLANs separam setores na mesma estrutura física, melhorando organização e segurança.'},
+ {q:'Qual é a porta padrão do HTTPS?',o:['443','80','21','53'],d:'A 80 é do HTTP sem cadeado. O HTTPS usa outra.',e:'HTTP usa 80, HTTPS 443, FTP 21 e DNS 53.'},
+ {q:'Qual protocolo entrega IP automaticamente aos aparelhos?',o:['DHCP','DNS','FTP','HTTP'],d:'O "D" vem de dinâmico: ele distribui configurações dinamicamente.',e:'O DHCP entrega IP, máscara, gateway e DNS automaticamente quando o aparelho se conecta.'},
+ {q:'Qual a diferença entre hub e switch?',o:['O hub repete tudo para todas as portas; o switch entrega só para a porta do destino','O hub é sem fio e o switch é com fio','Não há diferença','O switch só funciona com fibra óptica'],d:'Um deles é "fofoqueiro" e conta tudo para todo mundo.',e:'O hub repete os dados para todas as portas, gerando colisões. O switch aprende os endereços MAC e entrega só para o destino certo.'},
+ {q:'O ping para 8.8.8.8 funciona, mas o ping para google.com não. O problema provável é:',o:['DNS','Cabo rompido','Switch desligado','Placa de rede queimada'],d:'Por número chega. Por nome, não. Quem traduz nomes?',e:'Se o IP responde, a conexão existe. Falhar só pelo nome indica problema na resolução de nomes (DNS).'},
+ {q:'Qual peça do rack recebe os cabos que vêm das tomadas da parede?',o:['Patch panel','Switch','Modem','Access point'],d:'Ela organiza os cabos fixos; dela saem cabos curtos (patch cords) para o switch.',e:'O patch panel recebe o cabeamento fixo das tomadas e organiza as conexões com o switch por meio de patch cords.'},
+ {q:'Para que serve o protocolo FTP?',o:['Transferir arquivos entre computadores','Enviar e-mails','Traduzir nomes em IP','Criptografar o Wi-Fi'],d:'File Transfer Protocol.',e:'FTP (porta 21) transfere arquivos. Ele não é criptografado; para segurança usa-se SFTP ou FTPS.'}
+],3:[
+ {q:'Quantos hosts utilizáveis tem a rede 192.168.10.0/26?',o:['62','64','30','126'],d:'/26 deixa 6 bits para hosts: 2⁶ = 64 endereços, menos 2 reservados.',e:'/26 → 64 endereços por sub-rede, 62 utilizáveis (tira o endereço de rede e o de broadcast).'},
+ {q:'Qual o endereço de broadcast da rede 192.168.1.64/27?',o:['192.168.1.95','192.168.1.127','192.168.1.96','192.168.1.63'],d:'/27 tem blocos de 32 endereços. O bloco começa no 64 e vai até…',e:'Blocos /27 têm 32 endereços: 64 a 95. O último (95) é o broadcast.'},
+ {q:'Como fica a máscara /28 em decimal?',o:['255.255.255.240','255.255.255.248','255.255.255.224','255.255.255.252'],d:'28 bits em 1: os 4 primeiros bits do último octeto valem 128+64+32+16.',e:'/28 = 255.255.255.240 (blocos de 16 endereços, 14 utilizáveis).'},
+ {q:'Qual protocolo evita loops entre switches?',o:['STP (Spanning Tree)','OSPF','ARP','NAT'],d:'Ele monta uma "árvore" sem caminhos em círculo, bloqueando portas redundantes.',e:'O STP detecta caminhos redundantes e bloqueia alguns, evitando tempestades de broadcast.'},
+ {q:'O que é ARP spoofing?',o:['O atacante responde ARP falso fingindo ser o gateway e fica no meio da comunicação','Um vírus que apaga o DNS','Um cabo crimpado errado','Um ataque que derruba o Wi-Fi com ruído'],d:'O ARP liga IP a MAC. E se alguém mentir nessa resposta?',e:'No ARP spoofing o atacante associa o IP do gateway ao seu próprio MAC e intercepta o tráfego (homem no meio).'},
+ {q:'O IP 172.20.5.130/25 está na mesma rede que:',o:['172.20.5.200','172.20.5.100','172.20.4.130','172.20.5.127'],d:'/25 divide o último octeto em duas metades: 0 a 127 e 128 a 255.',e:'Com /25, a rede de .130 vai de .128 a .255. Então .200 está na mesma rede; .100 e .127 estão na outra metade.'},
+ {q:'Qual comando, no switch Cisco, lista as VLANs e suas portas?',o:['show vlan brief','show ip route','ipconfig /all','vlan list all'],d:'Comandos de consulta no Cisco começam com "show".',e:'show vlan brief lista cada VLAN e as portas associadas a ela.'},
+ {q:'Para que serve o NAT?',o:['Traduzir IPs privados para um IP público ao sair para a internet','Distribuir IP automaticamente','Evitar loops na rede','Traduzir nomes em IP'],d:'192.168.x.x não anda na internet. Alguém precisa "trocar a etiqueta" do pacote.',e:'O NAT troca o IP privado pelo IP público do roteador, permitindo que muitos aparelhos compartilhem um IP.'},
+ {q:'Qual comando do Windows mostra cada salto até um destino?',o:['tracert','netstat','arp -a','nslookup'],d:'Ele "traça a rota".',e:'tracert mostra cada roteador no caminho e o tempo de resposta de cada salto.'},
+ {q:'O que faz um link trunk 802.1Q?',o:['Leva várias VLANs num único cabo, marcando cada quadro com uma tag','Junta dois cabos para dobrar a velocidade','Converte fibra em cobre','Criptografa o tráfego entre switches'],d:'Cada quadro ganha uma "etiqueta" com o número da VLAN.',e:'O trunk carrega várias VLANs no mesmo link; a tag 802.1Q diz a qual VLAN cada quadro pertence.'},
+ {q:'Qual destas faixas é de IP privado?',o:['172.16.0.0 a 172.31.255.255','172.32.0.0 a 172.40.255.255','8.8.8.0 a 8.8.8.255','200.10.0.0 a 200.10.255.255'],d:'As faixas privadas são 10.x, 172.16 a 172.31 e 192.168.x.',e:'Faixas privadas (RFC 1918): 10.0.0.0/8, 172.16.0.0/12 e 192.168.0.0/16.'},
+ {q:'O que é manutenção preventiva?',o:['A feita antes do problema: limpeza, revisão, atualizações e testes','A feita só depois que o equipamento quebra','Trocar todos os equipamentos todo ano','Desligar a rede à noite'],d:'"Prevenir é melhor que remediar."',e:'A preventiva evita falhas (limpeza, firmware, testes de cabo, revisão do nobreak). A corretiva conserta depois que quebrou.'},
+ {q:'O que diz a regra de backup 3-2-1?',o:['3 cópias, em 2 mídias diferentes, 1 fora do local','3 backups por dia, 2 por semana, 1 por mês','3 HDs, 2 senhas, 1 servidor','3 minutos, 2 horas, 1 dia'],d:'Fala de quantidade de cópias, tipos de mídia e localização.',e:'3-2-1: três cópias dos dados, em duas mídias diferentes, sendo uma guardada fora da empresa (ou na nuvem).'}
+]};
+
+/* ---------- testes do chamado ---------- */
+const TOOLS=[
+ {k:'ipconfig',lv:1,t:'ipconfig /all',d:'Mostra o "RG" do PC na rede: IP, máscara, gateway e DNS.'},
+ {k:'gw',lv:1,t:'ping gateway',d:'Testa se o PC alcança o roteador do próprio setor (a porta de saída).'},
+ {k:'ip',lv:1,t:'ping 8.8.8.8',d:'Testa se chega na internet usando só número (IP).'},
+ {k:'nome',lv:1,t:'ping google.com',d:'Testa a internet usando um nome. Precisa do DNS funcionando.'},
+ {k:'web',lv:1,t:'abrir um site',d:'Vê exatamente o que o usuário vê no navegador.'},
+ {k:'rack',lv:1,t:'olhar o rack',d:'Vai até o switch, o access point e o servidor e olha luzes, cabos e registros.'},
+ {k:'cabo',lv:1,t:'testador de cabo',d:'Aparelho que confere os 8 fios do cabo, um por um.'},
+ {k:'tracert',lv:2,t:'tracert 8.8.8.8',d:'Mostra cada parada (salto) que o pacote faz até o destino.'},
+ {k:'ns',lv:2,t:'nslookup google.com',d:'Pergunta ao DNS qual IP corresponde a um nome.'},
+ {k:'arp',lv:3,t:'arp -a',d:'Lista qual endereço MAC o PC associou a cada IP da rede.'}];
+
+const T={
+ hd:(t,n)=>`C:\\> ping ${n||t}\n\nDisparando ${n?n+' ['+t+']':t} com 32 bytes de dados:\n`,
+ ok:(t,ms,ttl,n)=>T.hd(t,n)+[0,1,2,3].map(i=>`Resposta de ${t}: bytes=32 tempo=${ms+(i%2)}ms TTL=${ttl}`).join('\n')+`\n\nEstatísticas do Ping para ${t}:\n    Pacotes: Enviados = 4, Recebidos = 4, Perdidos = 0 (0% de perda)`,
+ fail:(t,msg,n)=>T.hd(t,n)+Array(4).fill(msg).join('\n')+`\n\nEstatísticas do Ping para ${t}:\n    Pacotes: Enviados = 4, Recebidos = 0, Perdidos = 4 (100% de perda)`,
+ half:(t,ms,ttl,n)=>{const r=`Resposta de ${t}: bytes=32 tempo=${ms}ms TTL=${ttl}`,x='Esgotado o tempo limite do pedido.';return T.hd(t,n)+[r,x,r,x].join('\n')+`\n\nEstatísticas do Ping para ${t}:\n    Pacotes: Enviados = 4, Recebidos = 2, Perdidos = 2 (50% de perda)`},
+ nohost:n=>`C:\\> ping ${n}\n\nA solicitação ping não pôde encontrar o host ${n}. Verifique o nome e tente novamente.`,
+ TO:'Esgotado o tempo limite do pedido.',FG:'Falha geral.'};
+function ipc(c,o={}){const a=Object.assign({ad:'Ethernet',ip:`192.168.${c.V}.${c.H}`,m:'255.255.255.0',g:`192.168.${c.V}.1`,d:'192.168.99.10',dh:'192.168.99.10'},o);
+ const h=`C:\\> ipconfig /all\n\nAdaptador ${a.ad==='Ethernet'?'Ethernet Ethernet':'de Rede sem Fio Wi-Fi'}:\n\n`;
+ if(a.media)return h+`   Estado da mídia. . . . . . . . . . : Mídia desconectada\n   Descrição . . . . . . . . . . . . : ${a.ad==='Ethernet'?'Intel(R) Ethernet Connection I219-V':'Intel(R) Wi-Fi 6 AX201'}`;
+ return h+(a.pre||'')+`   Endereço IPv4. . . . . . . . . . . : ${a.ip}\n   Máscara de Sub-rede . . . . . . . . : ${a.m}\n   Gateway Padrão. . . . . . . . . . . : ${a.g}\n   Servidor DHCP . . . . . . . . . . . : ${a.dh}\n   Servidores DNS. . . . . . . . . . . : ${a.d}`}
+const trc=(hops,done=true)=>`C:\\> tracert 8.8.8.8\n\nRastreando a rota para 8.8.8.8 com no máximo 30 saltos:\n\n`+hops.map((h,i)=>`  ${String(i+1).padStart(2)}    ${h[0].padEnd(9)}${h[1]}`).join('\n')+(done?'\n\nRastreamento concluído.':'');
+const arpT=(c,rows)=>`C:\\> arp -a\n\nInterface: 192.168.${c.V}.${c.H} --- 0x7\n  Endereço IP           Endereço físico       Tipo\n`+rows.map(r=>`  ${r[0].padEnd(22)}${r[1].padEnd(22)}dinâmico`).join('\n');
+const NSOK='C:\\> nslookup google.com\nServidor:  dns.empresa.local\nAddress:  192.168.99.10\n\nNão é resposta autoritativa:\nNome:    google.com\nAddress:  142.250.79.46';
+const WEBOFF='Navegador → https://www.google.com\n\nSem internet\nVerifique os cabos de rede, o modem e o roteador.\nERR_INTERNET_DISCONNECTED';
+function norm(k,c){const g=`192.168.${c.V}.1`;switch(k){
+ case 'ipconfig':return ipc(c);
+ case 'gw':return T.ok(g,1,255);
+ case 'ip':return T.ok('8.8.8.8',18,117);
+ case 'nome':return T.ok('142.250.79.46',19,117,'google.com');
+ case 'web':return 'Navegador → https://www.google.com\n\n[OK] A página carregou normalmente em 0,4 s.';
+ case 'rack':return `Switch ${de(c.S)}\n  POWER ............ verde\n  Porta 7 (PC do usuário): verde piscando, link ativo a 1 Gbps\n  Demais portas .... normais\n\nAccess point ${de(c.S)}\n  Ligado, 14 aparelhos conectados`;
+ case 'cabo':return 'Testador de cabo (pinos 1 a 8)\n  1 OK   2 OK   3 OK   4 OK   5 OK   6 OK   7 OK   8 OK\n\nResultado: cabo íntegro, padrão T568B nas duas pontas.';
+ case 'tracert':return trc([['<1 ms',g],['4 ms','10.255.0.1'],['11 ms','201.10.32.17'],['18 ms','dns.google [8.8.8.8]']]);
+ case 'ns':return NSOK;
+ case 'arp':return arpT(c,[[g,'00-1a-2b-3c-4d-01'],[`192.168.${c.V}.23`,'d4-be-d9-12-8a-03']]);
+ }}
+const FEM=['Recepção','Diretoria'],de=n=>(FEM.includes(n)?'da ':'do ')+n,em=n=>(FEM.includes(n)?'na ':'no ')+n;
+const fill=(s,c)=>s.replace(/\{S\}/g,c.S).replace(/\{V\}/g,c.V).replace(/\{H\}/g,c.H);
+
+/* ---------- chamados (sabotagens). op[0] é a solução certa ---------- */
+const INC=[
+ {id:'cabo',lv:1,sab:'Puxar o cabo de rede de um computador',sym:'Apareceu um globinho com um X no canto da tela escrito "Sem internet". Ontem tava tudo certo!',
+  o:c=>({ipconfig:ipc(c,{media:1}),gw:T.fail(`192.168.${c.V}.1`,T.FG),ip:T.fail('8.8.8.8',T.FG),nome:T.nohost('google.com'),web:WEBOFF,
+   rack:`Switch ${de(c.S)}\n  POWER ............ verde\n  Porta 7 (PC do usuário): LED APAGADO, sem link\n  Cabo da porta 7: solto, pendurado atrás do rack`,cabo:'Testador de cabo (pinos 1 a 8)\n  Sem sinal na outra ponta.\n\nResultado: o cabo não está conectado no switch.'}),
+  op:['Reconectar o cabo no switch e conferir se o LED da porta acende','Reinstalar o Windows do computador','Ligar para a operadora de internet','Trocar o mouse e o teclado'],
+  d:'Quando a luzinha da porta do switch está apagada, não existe ligação física. Antes de mexer em configurações, confira o cabo!',
+  e:'O cabo tinha sido tirado do switch. Sem cabo não há "link": o Windows mostra "mídia desconectada" e o LED da porta fica apagado. Essa é a camada física, a primeira coisa a verificar.',t:'Camada física: cabo, link e LEDs do switch'},
+ {id:'wifi',lv:1,sab:'Trocar a senha do Wi-Fi',sym:'Meu notebook não entra no Wi-Fi, fica "Não é possível conectar a esta rede". O celular também não conecta!',
+  o:c=>({ipconfig:ipc(c,{ad:'Wi-Fi',media:1}),gw:T.fail(`192.168.${c.V}.1`,T.FG),ip:T.fail('8.8.8.8',T.FG),nome:T.nohost('google.com'),web:WEBOFF,
+   rack:`Switch ${de(c.S)}: tudo normal, os PCs de cabo estão funcionando.\n\nAccess point ${de(c.S)}: ligado\n  Registro: "senha da rede alterada às 09:12 pelo usuário admin"\n  Registro: 23 conexões recusadas (senha incorreta)`,cabo:'Este aparelho usa Wi-Fi: não há cabo para testar.'}),
+  op:['Entrar no access point, voltar a senha certa e trocar a senha de administrador','Trocar o cabo de rede do notebook','Formatar o celular','Comprar um roteador novo'],
+  d:'Os computadores de cabo funcionam e só o Wi-Fi falha. Veja o que o access point (o aparelho que cria o Wi-Fi) registrou.',
+  e:'Alguém trocou a senha do Wi-Fi no access point: os aparelhos sem fio eram recusados e os de cabo funcionavam. Além de voltar a senha, troque a senha de administrador do equipamento; senha padrão é porta aberta.',t:'Wi-Fi, access point e senha de administrador'},
+ {id:'switch',lv:1,sab:'Desligar o switch da tomada',sym:'Ninguém aqui tem internet, nem a impressora funciona. Tá todo mundo parado!',
+  o:c=>({ipconfig:ipc(c,{media:1}),gw:T.fail(`192.168.${c.V}.1`,T.FG),ip:T.fail('8.8.8.8',T.FG),nome:T.nohost('google.com'),web:WEBOFF,
+   rack:`Switch ${de(c.S)}\n  TODOS os LEDs apagados, inclusive o POWER (energia)\n  Fonte do switch: fora da tomada`,cabo:'Testador de cabo (pinos 1 a 8)\n  1 OK   2 OK   3 OK   4 OK   5 OK   6 OK   7 OK   8 OK\n\nResultado: cabo íntegro, mas não há sinal na outra ponta.'}),
+  op:['Ligar o switch de volta na energia, de preferência num nobreak','Trocar o cabo de todos os computadores','Mudar o IP de todos os PCs','Reiniciar só o computador do chefe'],
+  d:'Quando o setor inteiro cai de uma vez, o problema costuma estar num equipamento que todos usam juntos.',
+  e:'O switch, que liga todos os PCs do setor, estava fora da tomada: o LED POWER apagado entregou. Um nobreak evita que uma queda de energia (ou um esbarrão) derrube o setor.',t:'Switch: o equipamento que conecta o setor'},
+ {id:'rompido',lv:1,sab:'Danificar um cabo com a rodinha da cadeira',sym:'A internet fica caindo e voltando, caindo e voltando… já reiniciei o PC três vezes.',
+  o:c=>({gw:T.half(`192.168.${c.V}.1`,1,255),ip:T.half('8.8.8.8',19,117),nome:T.half('142.250.79.46',20,117,'google.com'),web:'Navegador → https://www.google.com\n\nA página carregou pela metade.\nERR_CONNECTION_RESET (a conexão foi redefinida)',
+   rack:`Switch ${de(c.S)}\n  Porta 7 (PC do usuário): LED acende e apaga sem parar (o link cai e volta)`,cabo:'Testador de cabo (pinos 1 a 8)\n  1 OK   2 ABERTO   3 OK   4 OK   5 OK   6 OK   7 OK   8 OK\n\nResultado: o fio 2 está rompido, perto do conector.'}),
+  op:['Trocar o cabo (ou refazer o conector) e passar o cabo por uma canaleta','Contratar um plano de internet mais rápido','Instalar outro antivírus','Trocar o DNS'],
+  d:'Problema que "vai e volta" muitas vezes é físico. Experimente o testador de cabo.',
+  e:'Um dos fios do cabo estava rompido; o contato falhava e a conexão caía e voltava. Cabos devem passar por canaletas, longe de cadeiras e portas.',t:'Testador de cabo e cabeamento organizado'},
+ {id:'dns1',lv:1,sab:'Trocar o DNS do computador por um falso',sym:'O WhatsApp funciona, mas nenhum site abre! Diz que o site não foi encontrado.',
+  o:c=>({ipconfig:ipc(c,{d:'6.6.6.6'}),nome:T.nohost('google.com'),web:'Navegador → https://www.google.com\n\nNão é possível acessar esse site\nNão foi possível encontrar o endereço IP do servidor de www.google.com.\nDNS_PROBE_FINISHED_NXDOMAIN',ns:'C:\\> nslookup google.com\nServidor:  UnKnown\nAddress:  6.6.6.6\n\n*** UnKnown não encontrou google.com: Query refused'}),
+  op:['Voltar o DNS para o servidor da empresa (192.168.99.10)','Trocar o cabo de rede','Religar o switch','Trocar a senha do Wi-Fi'],
+  d:'Se o ping por número (8.8.8.8) funciona e por nome (google.com) não, a "agenda" que traduz nomes em números está com problema. Compare o DNS do ipconfig com o servidor da empresa.',
+  e:'O DNS é a agenda de contatos da internet: transforma "google.com" num IP. Com um DNS falso, a internet funciona por número, mas nenhum nome é encontrado.',t:'DNS: traduzir nomes em endereços IP'},
+ {id:'ap',lv:1,sab:'Desligar o access point',sym:'O Wi-Fi da empresa sumiu da lista do meu celular e do notebook!',
+  o:c=>({ipconfig:ipc(c,{ad:'Wi-Fi',media:1}),gw:T.fail(`192.168.${c.V}.1`,T.FG),ip:T.fail('8.8.8.8',T.FG),nome:T.nohost('google.com'),web:WEBOFF,
+   rack:`Switch ${de(c.S)}: normal, os PCs de cabo funcionam.\n\nAccess point ${de(c.S)}: DESLIGADO, LED apagado\n  Cabo PoE (leva energia e rede ao access point): fora da porta 24`,cabo:'Cabo PoE do access point (pinos 1 a 8)\n  1 OK   2 OK   3 OK   4 OK   5 OK   6 OK   7 OK   8 OK\n\nResultado: cabo bom, só estava fora da porta.'}),
+  op:['Reconectar o cabo PoE do access point no switch','Reiniciar o modem da operadora','Trocar o DNS do notebook','Desinstalar o navegador'],
+  d:'Se a rede sem fio nem aparece na lista, o aparelho que cria o Wi-Fi pode estar desligado.',
+  e:'O access point cria o Wi-Fi e recebe energia e rede pelo mesmo cabo (PoE). Desconectado, a rede some da lista.',t:'Access point e PoE'},
+
+ {id:'dhcpfake',lv:2,sab:'Esconder um roteador doméstico na rede (DHCP falso)',sym:'Metade do pessoal tá sem internet e a outra metade tá normal. O meu PC ficou sem!',
+  o:c=>({ipconfig:ipc(c,{ip:'192.168.0.105',g:'192.168.0.1',d:'192.168.0.1',dh:'192.168.0.1'}),gw:T.ok('192.168.0.1',1,64),ip:T.fail('8.8.8.8',T.TO),nome:T.nohost('google.com'),
+   web:'Navegador → https://www.google.com\n\nNão é possível acessar esse site\nDNS_PROBE_FINISHED_NO_INTERNET',tracert:trc([['<1 ms','192.168.0.1'],['*','Esgotado o tempo limite do pedido.'],['*','Esgotado o tempo limite do pedido.']],false),
+   ns:'C:\\> nslookup google.com\nServidor:  UnKnown\nAddress:  192.168.0.1\n\nDNS request timed out.\n    tempo limite esgotado',
+   rack:`Switch ${de(c.S)}\n  Porta 14: equipamento desconhecido, um roteador doméstico "TP-LINK"\n  escondido atrás do armário, ligado na rede\n  Demais portas: normais`}),
+  op:['Remover o roteador intruso, ativar DHCP Snooping no switch e renovar o IP (ipconfig /renew)','Trocar o cabo do PC','Colocar o IP fixo 192.168.0.105 em todo mundo','Desligar o servidor DHCP da empresa'],
+  d:'Compare o IP e o gateway deste PC com o padrão do setor (192.168.{V}.x). Quem entregou esse endereço?',
+  e:'Um roteador doméstico ligado na rede começou a distribuir IPs (DHCP falso). Quem pegou IP dele ficou na rede errada (192.168.0.x). O DHCP Snooping faz o switch aceitar ofertas de DHCP só da porta do servidor oficial.',t:'DHCP e DHCP falso (rogue DHCP)'},
+ {id:'dup',lv:2,sab:'Copiar o IP de outro computador (IP duplicado)',sym:'Apareceu um aviso de "conflito de endereço IP" e minha internet caiu.',
+  o:c=>({ipconfig:ipc(c,{pre:`   Endereço IPv4. . . . . . . . . . . : 192.168.${c.V}.${c.H}(Duplicado)\n`,ip:'169.254.77.12 (autoconfiguração)',m:'255.255.0.0',g:'',dh:'192.168.99.10'}),
+   gw:T.fail(`192.168.${c.V}.1`,T.FG),ip:T.fail('8.8.8.8',T.FG),nome:T.nohost('google.com'),web:WEBOFF,tracert:'C:\\> tracert 8.8.8.8\n\nNão foi possível rastrear: falha geral.',ns:'C:\\> nslookup google.com\n\nDNS request timed out.\n    tempo limite esgotado',
+   rack:`Switch ${de(c.S)}\n  Alerta: as portas 7 e 12 estão usando o mesmo IP 192.168.${c.V}.${c.H}\n  Porta 12: PC configurado com IP fixo manualmente`}),
+  op:['Pôr o PC intruso no DHCP (ou no IP fixo correto) e renovar o IP deste PC','Trocar o switch','Mudar o DNS para 8.8.8.8','Desligar o Wi-Fi'],
+  d:'Um IP é como o número de uma casa: não podem existir duas casas com o mesmo número na mesma rua.',
+  e:'Outro PC foi configurado com o mesmo IP. O Windows detectou o conflito e se deu um 169.254.x.x (APIPA), que não navega. Usar DHCP ou controlar os IPs fixos evita isso.',t:'Endereço IP, conflito e APIPA (169.254)'},
+ {id:'gw',lv:2,sab:'Trocar o gateway do computador',sym:'Consigo imprimir e abrir as pastas da rede, mas a internet não vai de jeito nenhum.',
+  o:c=>({ipconfig:ipc(c,{g:`192.168.${c.V}.254`,d:`192.168.${c.V}.5`}),gw:T.fail(`192.168.${c.V}.254`,T.TO),ip:T.fail('8.8.8.8',T.TO),nome:T.fail('142.250.79.46',T.TO,'google.com'),
+   web:'Navegador → https://www.google.com\n\nNão é possível acessar esse site\nERR_ADDRESS_UNREACHABLE\n\nNavegador → \\\\servidor-'+c.S.toLowerCase()+'\\arquivos\n[OK] A pasta do setor abriu normalmente.',
+   tracert:trc([['*','Esgotado o tempo limite do pedido.'],['*','Esgotado o tempo limite do pedido.']],false),
+   ns:`C:\\> nslookup google.com\nServidor:  dns-${c.S.toLowerCase()}.empresa.local\nAddress:  192.168.${c.V}.5\n\nNome:    google.com\nAddress:  142.250.79.46`,
+   rack:`Roteador ${de(c.S)}: interface 192.168.${c.V}.1, ligada e respondendo.\nNenhum equipamento usa o endereço 192.168.${c.V}.254.`}),
+  op:['Corrigir o gateway padrão para 192.168.{V}.1','Trocar a máscara para 255.0.0.0','Trocar o cabo de rede','Reiniciar a impressora'],
+  d:'A rede local funciona e a internet não: a "porta de saída" está certa? Compare o gateway do ipconfig com o endereço do roteador do setor (.1).',
+  e:'O gateway padrão é a porta de saída da rede local. Ele apontava para .254, um endereço que não existe. Dentro do setor tudo funcionava; para sair, não.',t:'Gateway padrão'},
+ {id:'vlan',lv:2,sab:'Mudar a porta do PC para a VLAN de visitantes',sym:'A internet funciona, mas sumiram as pastas da rede e o sistema da empresa não abre!',
+  o:c=>({ipconfig:ipc(c,{ip:`192.168.70.${c.H}`,g:'192.168.70.1',d:'8.8.8.8',dh:'192.168.70.1'}),gw:T.ok('192.168.70.1',1,255),
+   web:'Navegador → https://www.google.com\n[OK] A página carregou.\n\nNavegador → http://sistema.empresa.local\nNão foi possível encontrar o servidor.\n\nPasta \\\\servidor\\'+c.S+'\nO caminho de rede não foi encontrado.',
+   tracert:trc([['<1 ms','192.168.70.1'],['4 ms','10.255.0.1'],['11 ms','201.10.32.17'],['18 ms','dns.google [8.8.8.8]']]),
+   ns:'C:\\> nslookup google.com\nServidor:  dns.google\nAddress:  8.8.8.8\n\nNome:    google.com\nAddress:  142.250.79.46',
+   rack:`Switch ${de(c.S)} > show vlan brief\n\nVLAN  Nome          Status   Portas\n${String(c.V).padEnd(6)}${c.S.toUpperCase().padEnd(14)}active   Fa0/1-6, Fa0/8-20\n70    VISITANTES    active   Fa0/7`}),
+  op:['Colocar a porta Fa0/7 de volta na VLAN {V} ({S})','Trocar o DNS para 6.6.6.6','Trocar o cabo','Desligar a VLAN de visitantes do prédio todo'],
+  d:'Veja em qual VLAN a porta deste PC está. A VLAN de visitantes só tem internet, sem acesso aos sistemas internos.',
+  e:'VLANs dividem um switch em redes separadas. A porta do PC foi colocada na VLAN 70 (visitantes), que só tem internet e fica isolada do servidor da empresa. Segurança boa, porta errada.',t:'VLAN e segmentação da rede'},
+ {id:'crimp',lv:2,sab:'Crimpar um cabo com os fios fora de ordem',sym:'A internet aqui tá muito lenta e às vezes o arquivo nem copia, dá erro no meio.',
+  o:c=>({gw:T.half(`192.168.${c.V}.1`,3,255),ip:T.half('8.8.8.8',41,117),nome:T.half('142.250.79.46',44,117,'google.com'),web:'Navegador → https://www.google.com\n\nA página demorou 38 segundos para carregar.',
+   rack:`Switch ${de(c.S)}\n  Porta 7: LED laranja (conectou a 10 Mbps em vez de 1 Gbps)\n  Contador de erros da porta 7: 18.230 erros de CRC`,
+   cabo:'Testador de cabo (pinos 1 a 8)\n  Ponta A: T568B\n  Ponta B: fios 3 e 6 fora de ordem (par dividido)\n\nResultado: continuidade OK, mas os pares estão trocados.',
+   tracert:trc([['3 ms',`192.168.${c.V}.1`],['*','Esgotado o tempo limite do pedido.'],['39 ms','201.10.32.17'],['44 ms','dns.google [8.8.8.8]']])}),
+  op:['Recrimpar o conector seguindo o mesmo padrão (T568B) nas duas pontas','Trocar o DNS','Contratar mais velocidade','Colocar o PC na VLAN 70'],
+  d:'Lento e com erros pode ser físico. O testador mostra se os fios estão na ordem certa do padrão T568A/B.',
+  e:'Os fios foram crimpados fora de ordem e separaram um par trançado. A energia passa, mas a interferência gera erros e a placa cai para baixa velocidade. Use o mesmo padrão nas duas pontas.',t:'Crimpagem e padrões T568A e T568B'},
+ {id:'dns2',lv:2,sab:'Sequestrar o DNS e mandar todos para um site falso',sym:'O site do banco abriu meio diferente e pediu minha senha de novo… e o navegador mostrou um aviso esquisito.',
+  o:c=>({ipconfig:ipc(c,{d:'45.13.7.9'}),nome:T.ok('45.13.7.80',96,52,'google.com'),
+   ns:'C:\\> nslookup google.com\nServidor:  UnKnown\nAddress:  45.13.7.9\n\nNome:    google.com\nAddress:  45.13.7.80',
+   web:'Navegador → https://www.banco.com.br\n\nSua conexão não é particular\nNET::ERR_CERT_AUTHORITY_INVALID\nO certificado não pertence ao site verdadeiro.',
+   rack:`Servidor DNS da empresa (192.168.99.10): funcionando normalmente.\nNenhum computador ${de(c.S)} está usando ele agora.`}),
+  op:['Voltar o DNS para o servidor da empresa, não digitar senhas e trocar as senhas já usadas','Ignorar o aviso e clicar em "Continuar"','Trocar o cabo de rede','Desativar o antivírus'],
+  d:'Compare o servidor DNS e o IP que o nome google.com recebeu. Parece da empresa ou de um desconhecido?',
+  e:'O DNS foi trocado por um servidor do atacante, que respondia com o IP de um site falso (phishing). O aviso de certificado do HTTPS denunciou a fraude: nunca ignore esse aviso.',t:'DNS falso, phishing e certificados HTTPS'},
+
+ {id:'loop',lv:3,sab:'Ligar as duas pontas de um cabo no mesmo switch (loop)',sym:'Tudo travou! A rede do setor inteiro parou e o switch tá com todas as luzes piscando sem parar.',
+  o:c=>({gw:T.hd(`192.168.${c.V}.1`)+`Resposta de 192.168.${c.V}.1: bytes=32 tempo=1840ms TTL=255\nEsgotado o tempo limite do pedido.\nEsgotado o tempo limite do pedido.\nResposta de 192.168.${c.V}.1: bytes=32 tempo=2210ms TTL=255\n\nEstatísticas do Ping para 192.168.${c.V}.1:\n    Pacotes: Enviados = 4, Recebidos = 2, Perdidos = 2 (50% de perda)`,
+   ip:T.fail('8.8.8.8',T.TO),nome:T.fail('142.250.79.46',T.TO,'google.com'),web:'Navegador → https://www.google.com\n\nERR_TIMED_OUT (tempo esgotado)',tracert:trc([['1840 ms',`192.168.${c.V}.1`],['*','Esgotado o tempo limite do pedido.'],['*','Esgotado o tempo limite do pedido.']],false),
+   ns:'C:\\> nslookup google.com\n\nDNS request timed out.\n    tempo limite esgotado',
+   rack:`Switch ${de(c.S)}\n  TODOS os LEDs piscando freneticamente\n  CPU: 99%    Broadcasts por segundo: 148.000\n  Portas Fa0/3 e Fa0/9 ligadas uma na outra pelo mesmo cabo\n  Spanning Tree: DESATIVADO`}),
+  op:['Remover o cabo do loop e ativar o Spanning Tree (STP) no switch','Trocar todos os IPs para fixos','Aumentar o tempo de concessão do DHCP','Instalar um segundo servidor DNS'],
+  d:'Mensagens de broadcast (para todos) estão se multiplicando sem parar. Procure um caminho em círculo entre as portas.',
+  e:'Um cabo ligado em duas portas do mesmo switch criou um loop: os broadcasts giram sem fim (tempestade de broadcast) e derrubam a rede. O STP bloqueia caminhos redundantes automaticamente.',t:'Loop, tempestade de broadcast e STP'},
+ {id:'arpspoof',lv:3,sab:'Envenenar a tabela ARP (ataque homem no meio)',sym:'A internet ficou lenta e o navegador avisou que o certificado de alguns sites é inválido.',
+  o:c=>({gw:T.ok(`192.168.${c.V}.1`,9,128),arp:arpT(c,[[`192.168.${c.V}.1`,'8c-16-45-a1-b2-c3'],[`192.168.${c.V}.66`,'8c-16-45-a1-b2-c3'],[`192.168.${c.V}.23`,'d4-be-d9-12-8a-03']]),
+   tracert:trc([['2 ms',`192.168.${c.V}.66`],['3 ms',`192.168.${c.V}.1`],['14 ms','10.255.0.1'],['22 ms','dns.google [8.8.8.8]']]),
+   web:'Navegador → https://www.google.com\n\nSua conexão não é particular\nNET::ERR_CERT_AUTHORITY_INVALID',
+   rack:`Switch ${de(c.S)}\n  Porta Fa0/11 (PC 192.168.${c.V}.66) enviando 900 respostas ARP por minuto,\n  sem ninguém ter perguntado`}),
+  op:['Isolar o PC .66, limpar o cache ARP e ativar o Dynamic ARP Inspection','Trocar o DNS para 8.8.8.8','Recrimpar o cabo do usuário','Aumentar a máscara para /16'],
+  d:'Na tabela ARP, cada IP deveria ter o seu próprio MAC. Dois IPs com o mesmo MAC é alerta vermelho. O tracert também mostra um salto a mais.',
+  e:'O PC .66 respondia ARP dizendo ser o gateway, e todo o tráfego passava por ele antes de sair (homem no meio). O tracert mostrou o salto extra. O Dynamic ARP Inspection bloqueia respostas ARP falsas.',t:'ARP, ARP spoofing e homem no meio'},
+ {id:'nat',lv:3,sab:'Tirar a rede do setor da regra de NAT do roteador',sym:'Só o nosso setor tá sem internet. O sistema interno e as impressoras funcionam normal.',
+  o:c=>({ip:T.fail('8.8.8.8',T.TO),nome:T.fail('142.250.79.46',T.TO,'google.com'),web:'Navegador → https://www.google.com\n\nERR_CONNECTION_TIMED_OUT\n\nNavegador → http://sistema.empresa.local\n[OK] O sistema abriu normalmente.',
+   tracert:trc([['<1 ms',`192.168.${c.V}.1`],['*','Esgotado o tempo limite do pedido.'],['*','Esgotado o tempo limite do pedido.']],false),
+   rack:'Roteador principal > show running-config | include nat|access-list\n\n'+SECT.filter(s=>s.v!==c.V).map(s=>`access-list 1 permit 192.168.${s.v}.0 0.0.0.255`).join('\n')+`\nip nat inside source list 1 interface Gi0/0 overload\n\n(a rede 192.168.${c.V}.0 não aparece na lista)`}),
+  op:['Incluir a rede 192.168.{V}.0/24 de volta na ACL usada pelo NAT','Trocar o gateway dos PCs para .254','Ativar o STP','Mudar o DNS para 6.6.6.6'],
+  d:'O pacote chega no roteador (salto 1) e morre ali. O que o roteador faz para levar um IP privado até a internet?',
+  e:'IPs privados (192.168.x.x) não andam na internet. O NAT troca o IP privado pelo público, mas só para as redes da lista de acesso (ACL). Sem a rede do setor na lista, os pacotes paravam no roteador.',t:'NAT e listas de acesso (ACL)'},
+ {id:'fw443',lv:3,sab:'Criar uma regra no firewall bloqueando HTTPS',sym:'Os sites com cadeadinho não abrem, mas o ping funciona! O técnico anterior disse que tá tudo normal.',
+  o:c=>({web:'Navegador → http://exemplo.com (sem cadeado)\n[OK] Abriu.\n\nNavegador → https://www.google.com\nERR_CONNECTION_TIMED_OUT\n\nNavegador → https://www.banco.com.br\nERR_CONNECTION_TIMED_OUT',
+   rack:`Firewall > regras\n  1  permit  icmp  any                 any\n  2  deny    tcp   192.168.${c.V}.0/24    any  porta 443   (criada hoje 08:57)\n  3  permit  ip    any                 any`}),
+  op:['Remover a regra que bloqueia a porta TCP 443 e trocar a senha do firewall','Bloquear também a porta 80','Trocar o DNS','Liberar todas as portas para todo mundo'],
+  d:'O ping usa ICMP e não testa sites. HTTPS usa uma porta específica. Qual?',
+  e:'Uma regra do firewall bloqueava a porta TCP 443 (HTTPS) do setor. O ping (ICMP) passava, por isso tudo "parecia normal". Testar só com ping engana.',t:'Firewall, portas e protocolos (ICMP e TCP 443)'},
+ {id:'starv',lv:3,sab:'Esgotar os IPs do DHCP com aparelhos falsos',sym:'Quem já estava ligado funciona. Mas quem chegou agora e ligou o computador não tem internet.',
+  o:c=>({ipconfig:ipc(c,{ip:'169.254.12.7 (autoconfiguração)',m:'255.255.0.0',g:'',dh:'(nenhum)',d:''}),gw:T.fail(`192.168.${c.V}.1`,T.FG),ip:T.fail('8.8.8.8',T.FG),nome:T.nohost('google.com'),web:WEBOFF,
+   tracert:'C:\\> tracert 8.8.8.8\n\nNão foi possível rastrear: falha geral.',ns:'C:\\> nslookup google.com\n\nDNS request timed out.\n    tempo limite esgotado',arp:'C:\\> arp -a\n\nNenhuma entrada ARP encontrada.',
+   rack:`Servidor DHCP > escopo 192.168.${c.V}.0/24\n  Endereços em uso: 253 de 253 (100%)\n  241 concessões criadas nos últimos 5 minutos, todas pela porta Fa0/22\n  MACs: 02-7f-1a-33-90-0e, 02-c3-90-1b-77-a2, 02-11-ee-5d-02-9c …`}),
+  op:['Ativar port security na porta Fa0/22, bloquear o atacante e limpar as concessões falsas','Mudar a máscara para /30','Usar o DNS 8.8.8.8','Reiniciar todos os PCs'],
+  d:'Um IP 169.254 significa que o DHCP não respondeu. Por que o servidor DHCP não teria mais endereços para dar?',
+  e:'Um aparelho na porta Fa0/22 pediu centenas de IPs com MACs falsos e esgotou o DHCP (DHCP starvation). Port security limita quantos MACs cada porta pode usar.',t:'DHCP starvation e port security'},
+ {id:'mask',lv:3,sab:'Trocar a máscara de sub-rede do computador',sym:'Não consigo acessar quase ninguém da rede e a internet também não vai.',
+  o:c=>({ipconfig:ipc(c,{m:'255.255.255.252'}),gw:T.fail(`192.168.${c.V}.1`,T.FG),ip:T.fail('8.8.8.8',T.FG),nome:T.fail('142.250.79.46',T.FG,'google.com'),web:WEBOFF,
+   tracert:'C:\\> tracert 8.8.8.8\n\nNão foi possível rastrear: falha geral.',arp:'C:\\> arp -a\n\nNenhuma entrada ARP encontrada.',ns:'C:\\> nslookup google.com\n\nDNS request timed out.\n    tempo limite esgotado'}),
+  op:['Corrigir a máscara para 255.255.255.0 (/24)','Trocar o gateway para .254','Ativar o STP','Trocar o cabo'],
+  d:'Com essa máscara, quantos endereços cabem na rede deste PC? O gateway .1 está dentro dela?',
+  e:'Com máscara /30 a rede do PC tem só 2 endereços utilizáveis. O gateway (.1) ficou "fora" da rede, então o PC não sabia como sair, e quase todos os colegas também ficaram fora.',t:'Máscara de sub-rede e cálculo de rede'}
+];
+
+const GLOSS=[['IP','Número que identifica um aparelho na rede, como o endereço de uma casa. Ex.: 192.168.20.37.'],['Máscara de sub-rede','Diz quais endereços fazem parte da mesma rede. 255.255.255.0 (/24) = 254 aparelhos.'],['Gateway padrão','O roteador do setor. É a "porta de saída" para tudo que fica fora da rede local.'],['DNS','A agenda da internet: traduz nomes (google.com) em endereços IP.'],['DHCP','Serviço que entrega IP, máscara, gateway e DNS automaticamente.'],['MAC','Endereço físico gravado na placa de rede. Os 3 primeiros pares (OUI) mostram o fabricante.'],['Switch','Liga os aparelhos do setor e entrega cada dado só para a porta certa.'],['Roteador','Liga redes diferentes e escolhe o caminho dos pacotes.'],['Modem','Converte o sinal da operadora (fibra, cabo) para a sua rede.'],['Access point','Aparelho que cria o Wi-Fi.'],['PoE','Energia pelo cabo de rede: um cabo só leva rede e energia ao access point.'],['VLAN','Divide um switch em redes separadas. Cada setor da empresa tem a sua.'],['Patch panel','Painel do rack que recebe os cabos das tomadas e organiza as ligações.'],['RJ45 e T568B','Conector do cabo de rede e a ordem das cores dos 8 fios.'],['ping','Manda um "eco" para um endereço e vê se ele responde.'],['ipconfig','Mostra a configuração de rede do computador.'],['tracert','Mostra cada roteador no caminho até o destino.'],['nslookup','Pergunta ao DNS qual IP pertence a um nome.'],['arp -a','Mostra qual MAC o PC associou a cada IP.'],['Firewall','Porteiro da rede: permite ou bloqueia conexões por regras.'],['NAT','Troca o IP privado pelo IP público para sair na internet.'],['STP','Protocolo que evita loops entre switches.'],['Broadcast','Mensagem enviada para todos da rede ao mesmo tempo.'],['HTTPS','Site com conexão criptografada (cadeado). Usa a porta 443.']];
+
+/* ---------- dicas indiretas: palavras técnicas sublinhadas ---------- */
+const TIPS=[
+ [['access point','access points'],'Uma antena que faz a rede "voar" sem fio pela sala.'],
+ [['patch panel'],'Um quadro organizador no rack, com as portas numeradas como uma régua.'],
+ [['Spanning Tree','STP'],'Um guarda de trânsito que fecha algumas ruas para ninguém andar em círculo.'],
+ [['roteador','roteadores'],'Pense no carteiro que decide por qual estrada a carta segue até outra cidade.'],
+ [['switch','switches'],'Uma recepcionista que entrega cada encomenda só na sala certa do andar.'],
+ [['hub'],'Um alto-falante: tudo o que chega é repetido para todo mundo.'],
+ [['modem','ONU'],'O "tradutor" na porta de casa, entre a língua da operadora e a sua rede.'],
+ [['nobreak'],'Uma bateria reserva para quando a luz pisca.'],
+ [['servidor','servidores'],'Um computador que trabalha para os outros, como o garçom que atende todas as mesas.'],
+ [['firewall'],'O porteiro do prédio, com a lista de quem pode entrar e sair.'],
+ [['DNS'],'A agenda de contatos: você sabe o nome, ela descobre o número.'],
+ [['DHCP'],'A recepção que entrega um crachá numerado para cada visitante que chega.'],
+ [['IP','IPs'],'O "endereço da casa" de cada aparelho na rua da rede.'],
+ [['máscara'],'Diz até onde vai o bairro: quais endereços são vizinhos de rua.'],
+ [['gateway'],'O portão do condomínio: para sair, todo mundo passa por ele.'],
+ [['MAC'],'Como o número do chassi de um carro: vem gravado de fábrica.'],
+ [['VLAN','VLANs'],'Paredes invisíveis que dividem o mesmo switch em salas separadas.'],
+ [['ping'],'Como gritar "Marco!" e esperar alguém responder "Polo!".'],
+ [['tracert'],'Seguir as pegadas do pacote, parada por parada.'],
+ [['nslookup'],'Perguntar para a agenda qual número pertence a um nome.'],
+ [['ipconfig'],'Olhar o "RG de rede" do computador.'],
+ [['ARP','arp'],'A lista que liga o número da casa ao nome do morador.'],
+ [['NAT'],'Um porteiro que troca o remetente das cartas que saem do prédio.'],
+ [['broadcast','broadcasts'],'Um aviso no alto-falante para todo mundo ouvir ao mesmo tempo.'],
+ [['loop'],'Um caminho em círculo: a mensagem nunca chega e nunca para.'],
+ [['HTTPS'],'Uma carta lacrada: só quem tem a chave consegue ler.'],
+ [['HTTP'],'Um cartão-postal: qualquer um no caminho pode ler.'],
+ [['RJ45'],'A "cabecinha" transparente do cabo, com 8 dentinhos dourados.'],
+ [['T568B','T568A'],'Uma receita de cores: a ordem dos fios faz diferença.'],
+ [['crimpar','crimpagem','crimpado','crimpados'],'Como fechar a tampa de uma caneta: aperta e não solta mais.'],
+ [['Wi-Fi'],'Rede pelo ar, parecido com uma rádio.'],
+ [['LAN'],'A rede de dentro da sua casa ou da sua escola.'],
+ [['WAN'],'Redes que ligam cidades e até países.'],
+ [['backup'],'A cópia de segurança, como guardar uma foto em dois álbuns.'],
+ [['PoE'],'Um cabo que leva comida (energia) e conversa (dados) ao mesmo tempo.'],
+ [['phishing'],'Uma isca: parece verdadeiro para você morder e entregar a senha.'],
+ [['ACL'],'A lista de convidados da festa.'],
+ [['sub-rede','sub-redes'],'Dividir um prédio grande em andares menores.'],
+ [['169.254'],'O crachá provisório que o PC se dá quando a recepção não atende.'],
+ [['FTP'],'Um caminhão de mudança, só que para arquivos.'],
+ [['SSH'],'Um controle remoto seguro de outro computador.'],
+ [['broadcast storm','tempestade de broadcast'],'Todo mundo gritando ao mesmo tempo, sem parar.'],
+ [['802.1Q'],'Uma etiqueta colada no pacote dizendo de qual sala (VLAN) ele é.'],
+ [['802.11'],'O "sobrenome" técnico do Wi-Fi.'],
+ [['OUI'],'O começo do número de chassi, que entrega o fabricante.']];
+const TIPMAP={};const TIPW=[];TIPS.forEach(([ws,t],i)=>ws.forEach(w=>{TIPMAP[w.toLowerCase()]=i;TIPW.push(w)}));
+TIPW.sort((a,b)=>b.length-a.length);
+const TIPRE=new RegExp('(^|[^\\wÀ-ÿ\\-./])('+TIPW.map(w=>w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')+')(?![\\wÀ-ÿ])','gi');
+function tip(txt){if(txt==null)return '';const used=new Set();let n=0;
+ return String(txt).split(/(<[^>]*>)/).map(part=>part.startsWith('<')?part:part.replace(TIPRE,(m,pre,w)=>{const i=TIPMAP[w.toLowerCase()];if(i===undefined||used.has(i)||n>=3)return m;used.add(i);n++;return `${pre}<span class="tt" role="button" tabindex="0" data-tip="${i}">${w}</span>`})).join('')}
+{const box=document.createElement('div');box.id='tipbox';box.setAttribute('role','tooltip');document.body.appendChild(box);
+ const hide=()=>{box.style.display='none'};
+ const showTip=el=>{const t=TIPS[+el.dataset.tip];if(!t)return;box.innerHTML='<b>Dica:</b> '+t[1];box.style.display='block';const r=el.getBoundingClientRect(),bw=Math.min(300,innerWidth-24);box.style.width=bw+'px';let x=Math.min(innerWidth-bw-12,Math.max(12,r.left+r.width/2-bw/2));box.style.left=x+'px';const bh=box.offsetHeight;let y=r.top-bh-10;if(y<8)y=r.bottom+10;box.style.top=y+'px'};
+ document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closest('.tt');if(el){e.preventDefault();e.stopPropagation();showTip(el);return}hide()},true);
+ document.addEventListener('keydown',e=>{const el=e.target.closest&&e.target.closest('.tt');if(el&&(e.key==='Enter'||e.key===' ')){e.preventDefault();e.stopPropagation();showTip(el)}if(e.key==='Escape')hide()},true);
+ addEventListener('scroll',hide,true);}
+
+
+
+/* ================= mundo ================= */
+const W=2400,H=1100,PR=20,SPEED=270,TASKS=3;
+const FASEN=['','Turno da manhã','Turno da tarde','Plantão da noite'];
+const FASED=['','Equipamentos, cabos e Wi-Fi.','IP, gateway, DHCP, VLAN, portas e comandos.','Sub-redes, NAT, firewall, loops e ataques.'];
+const ROOMS=[{s:0,x:60,y:60,w:480,h:360,top:1},{s:1,x:660,y:60,w:480,h:360,top:1},{s:2,x:1260,y:60,w:480,h:360,top:1},{s:-1,x:1860,y:60,w:480,h:360,top:1,n:'Copa'},
+ {s:3,x:60,y:680,w:480,h:360,top:0},{s:-1,x:660,y:680,w:480,h:360,top:0,n:'TI'},{s:4,x:1260,y:680,w:480,h:360,top:0},{s:-1,x:1860,y:680,w:480,h:360,top:0,n:'Data Center'}];
+ROOMS.forEach(r=>{if(r.s>=0)r.n=SECT[r.s].n});
+const ABBR={'Recepção':'Recep.','Financeiro':'Financ.','RH':'RH','Copa':'Copa','Marketing':'Mkt','TI':'TI','Diretoria':'Diret.','Data Center':'Data C.'};
+const FLOOR=['#2a2342','#1f3034','#2e2638','#302a22','#352536','#1e2536','#2d2b25','#16222c'];
+const WALLS=[];{const T=20,D=150;for(const r of ROOMS){const {x,y,w,h}=r,hf=(w-D)/2;WALLS.push([x,y,T,h],[x+w-T,y,T,h]);
+ if(r.top)WALLS.push([x,y,w,T],[x,y+h-T,hf,T],[x+w-hf,y+h-T,hf,T]);else WALLS.push([x,y+h-T,w,T],[x,y,hf,T],[x+w-hf,y,hf,T])}
+ for(const gx of [540,1140,1740])WALLS.push([gx,40,120,400],[gx,660,120,400]);WALLS.push([30,400,50,300],[2320,400,50,300],[1145,520,110,60])}
+const TABLE={x:1200,y:550};
+const VENTS=[{x:115,y:365,ex:175,ey:325,n:'Recepção'},{x:2285,y:345,ex:2225,ey:315,n:'Copa'},{x:2285,y:985,ex:2225,ey:955,n:'Data Center'},{x:115,y:985,ex:175,ey:955,n:'Marketing'}];
+const ST=[{x:170,y:170,t:'ip',r:0},{x:440,y:300,t:'quiz',r:0},{x:770,y:170,t:'crimp',r:1},{x:1040,y:300,t:'diag',r:1},{x:1370,y:170,t:'equip',r:2},{x:1640,y:300,t:'ip',r:2},
+ {x:1990,y:300,t:'equip',r:3},{x:2250,y:170,t:'quiz',r:3},
+ {x:170,y:810,t:'patch',r:4},{x:440,y:950,t:'crimp',r:4},{x:770,y:800,t:'patch',r:5},{x:1040,y:950,t:'equip',r:5},{x:1370,y:810,t:'quiz',r:6},{x:1640,y:950,t:'diag',r:6},
+ {x:1970,y:950,t:'diag',r:7},{x:2250,y:820,t:'crimp',r:7},
+ {x:300,y:550,t:'quiz',r:-1},{x:1800,y:550,t:'ip',r:-1}];
+ST.forEach((s,i)=>{s.id=i;s.room=s.r>=0?ROOMS[s.r].n:'Corredor';s.sec=s.r>=0&&ROOMS[s.r].s>=0?ROOMS[s.r].s:rnd(5)});
+const SWP=SECT.map((_,s)=>{const r=ROOMS.find(q=>q.s===s);return r.top?{x:r.x+r.w-80,y:r.y+r.h-70}:{x:r.x+r.w-80,y:r.y+70}});
+const TASKN={crimp:'Crimpar cabo de rede',patch:'Ligar o patch panel',ip:'Configurar IP do PC',diag:'Atender chamado',equip:'Identificar equipamento',quiz:'Treinamento no terminal'};
+const COLORS=['#ff5d73','#4f9dff','#4fe0b5','#ffc857','#b18cff','#ff9f5a','#eeeaf4','#ff8fc7'];
+const COLN=['Coral','Azul','Menta','Amarelo','Lilás','Laranja','Branco','Rosa'];
+const HATS=['Nenhum','Boné','Fone','Capacete','Óculos','Laço','Coroa','Cartola','Gorro de Natal','Chapéu de cowboy','Bigode','Orelhas de gato','Moicano','Auréola'];
+const LVN=['','Explorador','Técnico','Especialista'];
+const LVP=[null,{sab:75000,kcd:32000,meet:110000,vr:330},{sab:60000,kcd:26000,meet:95000,vr:300},{sab:48000,kcd:22000,meet:85000,vr:270}];
+const hit=(x,y)=>{for(const w of WALLS){const cx=Math.max(w[0],Math.min(x,w[0]+w[2])),cy=Math.max(w[1],Math.min(y,w[1]+w[3])),dx=x-cx,dy=y-cy;if(dx*dx+dy*dy<PR*PR)return true}return false};
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+const spawn=i=>{const a=i/6*Math.PI*2-Math.PI/2;return {x:TABLE.x+Math.cos(a)*175,y:TABLE.y+Math.sin(a)*92}};
+
+/* ================= desenho ================= */
+function shade(hex,p){const n=parseInt(hex.slice(1),16);let r=n>>16,g=n>>8&255,b=n&255;const f=p<0?0:255,t=Math.abs(p);r=Math.round(r+(f-r)*t);g=Math.round(g+(f-g)*t);b=Math.round(b+(f-b)*t);return `rgb(${r},${g},${b})`}
+function rr(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
+function bot(c,x,y,col,hat,f,mv,t,ghost,lying){c.save();c.translate(x,y);if(ghost)c.globalAlpha=.42;if(lying){c.rotate(Math.PI/2);c.translate(4,-6)}
+ if(!ghost){c.fillStyle='rgba(0,0,0,.35)';c.beginPath();c.ellipse(0,25,22,7,0,0,7);c.fill()}
+ const ph=mv?Math.sin(t*14):0,bob=mv?Math.abs(ph)*-2.5:0;
+ c.fillStyle=shade(col,-.45);if(!ghost){c.fillRect(-15,12,9,12+ph*3);c.fillRect(6,12,9,12-ph*3)}
+ c.translate(0,bob);c.scale(f||1,1);
+ c.strokeStyle=shade(col,-.5);c.lineWidth=3;c.lineCap='round';c.beginPath();
+ if(ghost||lying){c.moveTo(-12,-16);c.lineTo(-24,-24);c.moveTo(12,-16);c.lineTo(24,-24)}else{c.moveTo(-12,-16);c.lineTo(-17,-36);c.moveTo(12,-16);c.lineTo(17,-36)}c.stroke();
+ c.fillStyle=ghost||lying?'#777':'#fff';c.beginPath();if(ghost||lying){c.arc(-24,-24,3.5,0,7);c.arc(24,-24,3.5,0,7)}else{c.arc(-17,-37,3.5,0,7);c.arc(17,-37,3.5,0,7)}c.fill();
+ rr(c,-25,-19,50,36,11);c.fillStyle=col;c.fill();
+ c.save();rr(c,-25,-19,50,36,11);c.clip();c.fillStyle=shade(col,-.22);c.fillRect(-25,7,50,12);c.fillStyle='rgba(255,255,255,.25)';c.fillRect(-25,-19,50,5);c.restore();
+ rr(c,-15,-11,32,17,5);c.fillStyle='#120d18';c.fill();
+ if(ghost||lying){c.strokeStyle='#9aa';c.lineWidth=2;c.beginPath();for(const ex of [-5,7]){c.moveTo(ex-3,-6);c.lineTo(ex+3,0);c.moveTo(ex+3,-6);c.lineTo(ex-3,0)}c.stroke()}
+ else{c.fillStyle='#7ff3d6';rr(c,-8,-6,5,7,2);c.fill();rr(c,4,-6,5,7,2);c.fill()}
+ c.fillStyle=ghost?'#777':'#4fe0b5';for(let i=0;i<3;i++){c.beginPath();c.arc(-10+i*6,11,1.8,0,7);c.fill()}
+ if(hat===1){c.fillStyle=shade(col,-.55);c.beginPath();c.ellipse(0,-19,20,9,0,Math.PI,0);c.fill();c.fillRect(0,-21,28,5)}
+ if(hat===2){c.strokeStyle='#222';c.lineWidth=4;c.beginPath();c.arc(0,-10,25,Math.PI*1.1,Math.PI*1.9);c.stroke();c.fillStyle='#222';rr(c,-30,-12,8,16,3);c.fill();rr(c,22,-12,8,16,3);c.fill()}
+ if(hat===3){c.fillStyle='#ffd23f';c.beginPath();c.ellipse(0,-19,22,13,0,Math.PI,0);c.fill();c.fillRect(-26,-21,52,4)}
+ if(hat===4){c.fillStyle='rgba(20,20,20,.9)';rr(c,-16,-9,34,9,3);c.fill();c.fillStyle='rgba(120,200,255,.5)';c.fillRect(-13,-8,10,3);c.fillRect(4,-8,10,3)}
+ if(hat===5){c.fillStyle='#ff5d9e';c.beginPath();c.moveTo(14,-20);c.lineTo(4,-28);c.lineTo(4,-12);c.closePath();c.moveTo(14,-20);c.lineTo(24,-28);c.lineTo(24,-12);c.closePath();c.fill()}
+ if(hat===6){c.fillStyle='#ffd23f';c.beginPath();c.moveTo(-16,-18);c.lineTo(-16,-30);c.lineTo(-9,-23);c.lineTo(0,-35);c.lineTo(9,-23);c.lineTo(16,-30);c.lineTo(16,-18);c.closePath();c.fill();c.fillStyle='#ff5d73';c.beginPath();c.arc(0,-24,2.6,0,7);c.fill();c.fillStyle='#4f9dff';c.beginPath();c.arc(-10,-21,2,0,7);c.arc(10,-21,2,0,7);c.fill()}
+ if(hat===7){c.fillStyle='#16121c';c.beginPath();c.ellipse(0,-19,24,5,0,0,7);c.fill();rr(c,-14,-46,28,28,3);c.fill();c.fillStyle='#c0263f';c.fillRect(-14,-24,28,5)}
+ if(hat===8){c.fillStyle='#d62839';c.beginPath();c.moveTo(-20,-18);c.quadraticCurveTo(-6,-46,24,-40);c.lineTo(20,-18);c.closePath();c.fill();c.fillStyle='#fff';rr(c,-23,-22,46,8,4);c.fill();c.beginPath();c.arc(25,-40,5,0,7);c.fill()}
+ if(hat===9){c.fillStyle='#8b5a2b';c.beginPath();c.ellipse(0,-19,32,6,0,0,7);c.fill();c.beginPath();c.moveTo(-15,-19);c.quadraticCurveTo(-16,-38,-6,-36);c.quadraticCurveTo(0,-31,6,-36);c.quadraticCurveTo(16,-38,15,-19);c.closePath();c.fill();c.fillStyle='#5a3a1a';c.fillRect(-15,-24,30,4)}
+ if(hat===10){c.fillStyle='#2b1d14';c.beginPath();c.ellipse(-5,9,7,3.5,-.3,0,7);c.ellipse(6,9,7,3.5,.3,0,7);c.fill()}
+ if(hat===11){for(const sx of [-1,1]){c.fillStyle=shade(col,-.3);c.beginPath();c.moveTo(sx*20,-17);c.lineTo(sx*6,-17);c.lineTo(sx*15,-33);c.closePath();c.fill();c.fillStyle='#ff9fc0';c.beginPath();c.moveTo(sx*17,-18);c.lineTo(sx*9,-18);c.lineTo(sx*14,-27);c.closePath();c.fill()}}
+ if(hat===12){c.fillStyle='#ff5d9e';c.beginPath();for(let k=0;k<5;k++){c.moveTo(-10+k*5,-18);c.lineTo(-7+k*5,-31-((k%2)*4));c.lineTo(-4+k*5,-18)}c.fill()}
+ if(hat===13){c.strokeStyle='#ffe58a';c.lineWidth=3;c.beginPath();c.ellipse(0,-44,15,4,0,0,7);c.stroke()}
+ c.restore()}
+const IMGC={};
+function botImg(col,hat,ghost){const k=col+hat+ghost;if(IMGC[k])return IMGC[k];const cv=document.createElement('canvas');cv.width=cv.height=128;const c=cv.getContext('2d');c.translate(64,78);c.scale(1.6,1.6);bot(c,0,0,col,hat,1,0,0,ghost);return IMGC[k]=cv.toDataURL()}
+
+let STATIC=null;
+function buildStatic(){const cv=document.createElement('canvas');cv.width=W;cv.height=H;const c=cv.getContext('2d');
+ c.fillStyle='#0d0a12';c.fillRect(0,0,W,H);
+ c.fillStyle='#211a2c';c.fillRect(60,420,2280,260);c.strokeStyle='rgba(255,255,255,.035)';c.lineWidth=2;for(let x=60;x<2340;x+=60){c.beginPath();c.moveTo(x,420);c.lineTo(x,680);c.stroke()}for(let y=420;y<=680;y+=60){c.beginPath();c.moveTo(60,y);c.lineTo(2340,y);c.stroke()}
+ ROOMS.forEach((r,i)=>{c.fillStyle=FLOOR[i];c.fillRect(r.x,r.y,r.w,r.h);c.strokeStyle='rgba(255,255,255,.04)';for(let x=r.x;x<r.x+r.w;x+=48){c.beginPath();c.moveTo(x,r.y);c.lineTo(x,r.y+r.h);c.stroke()}
+  c.fillStyle='rgba(255,255,255,.1)';c.font='700 36px "Chakra Petch",sans-serif';c.textAlign='center';const ly=r.top?r.y+78:r.y+r.h-62;c.fillText(r.n,r.x+r.w/2-(r.s===-1?0:0),ly);
+  if(r.s>=0){c.font='700 16px Manrope,sans-serif';c.fillText('VLAN '+SECT[r.s].v,r.x+r.w/2,ly+24)}});
+ c.textAlign='left';
+ // mesa de reunião
+ c.fillStyle='rgba(0,0,0,.35)';c.beginPath();c.ellipse(TABLE.x,TABLE.y+10,70,40,0,0,7);c.fill();c.fillStyle='#4a3d63';c.beginPath();c.ellipse(TABLE.x,TABLE.y,68,36,0,0,7);c.fill();c.fillStyle='#5a4b77';c.beginPath();c.ellipse(TABLE.x,TABLE.y-4,62,30,0,0,7);c.fill();
+ // estações
+ for(const s of ST)drawStation(c,s);
+ // switches
+ SWP.forEach(p=>{c.fillStyle='#0e0a13';rr(c,p.x-22,p.y-14,44,28,4);c.fill();c.strokeStyle='#57487a';c.lineWidth=2;c.stroke();c.fillStyle='#2c2240';for(let i=0;i<6;i++)c.fillRect(p.x-18+i*6.5,p.y,5,6);c.fillStyle='rgba(255,255,255,.5)';c.font='700 11px Manrope,sans-serif';c.fillText('switch',p.x-18,p.y-18)});
+ // rack TI e plantas
+ c.fillStyle='#0e0a13';rr(c,1060,700,60,110,6);c.fill();c.strokeStyle='#6b5a8f';c.stroke();for(let i=0;i<6;i++){c.fillStyle='#2c2240';c.fillRect(1066,708+i*16,48,11)}
+ for(const [px,py] of [[90,450],[2310,450],[90,650],[2310,650]]){c.fillStyle='#3b2a20';c.beginPath();c.arc(px,py,13,0,7);c.fill();c.fillStyle='#3f8f5f';for(let k=0;k<5;k++){c.beginPath();c.arc(px+Math.cos(k*1.3)*10,py+Math.sin(k*1.3)*10-4,9,0,7);c.fill()}}
+ // paredes
+ // copa: balcão, cafeteira e mesa
+ c.fillStyle='#5a4636';rr(c,1890,92,200,40,6);c.fill();c.fillStyle='#222';rr(c,1910,96,30,30,4);c.fill();c.fillStyle='#ff9f5a';c.fillRect(1918,104,14,6);c.fillStyle='#e9e4f2';c.beginPath();c.arc(1975,112,9,0,7);c.fill();c.fillStyle='#3b2f52';c.beginPath();c.arc(2120,230,42,0,7);c.fill();c.fillStyle='#4a3d63';c.beginPath();c.arc(2120,226,38,0,7);c.fill();
+ // data center: fileira de racks
+ for(let i=0;i<4;i++){const rx=1900+i*62;c.fillStyle='#0b0f16';rr(c,rx,712,52,96,5);c.fill();c.strokeStyle='#2e6b8f';c.lineWidth=2;c.stroke();for(let k=0;k<6;k++){c.fillStyle='#1b2533';c.fillRect(rx+6,720+k*14,40,10);c.fillStyle=k%2?'#4fe0b5':'#3d9bff';c.fillRect(rx+40,723+k*14,3,3)}}
+ // dutos (só o hacker usa)
+ for(const v of VENTS){c.fillStyle='#0b0810';rr(c,v.x-24,v.y-15,48,30,5);c.fill();c.strokeStyle='#5a4b77';c.lineWidth=2;c.stroke();c.fillStyle='#3e3254';for(let k=0;k<5;k++)c.fillRect(v.x-18+k*8,v.y-10,4,20)}
+ for(const w of WALLS){if(w[0]===1145)continue;c.fillStyle='#0a0710';c.fillRect(w[0],w[1],w[2],w[3]);c.fillStyle='#3e3254';c.fillRect(w[0],w[1],w[2],3)}
+ STATIC=cv}
+function drawStation(c,s){const x=s.x,y=s.y;c.save();
+ if(s.t==='patch'){c.fillStyle='#0e0a13';rr(c,x-30,y-40,60,80,6);c.fill();c.strokeStyle='#6b5a8f';c.lineWidth=2;c.stroke();for(let i=0;i<4;i++){c.fillStyle='#d9d3e6';for(let k=0;k<6;k++)c.fillRect(x-24+k*8,y-32+i*18,6,6);c.fillStyle='#4fe0b5';c.fillRect(x-24,y-24+i*18,48,2)}}
+ else if(s.t==='crimp'){c.fillStyle='#5a4636';rr(c,x-42,y-22,84,44,6);c.fill();c.strokeStyle='#2f9bff';c.lineWidth=4;c.beginPath();c.arc(x-16,y,12,0,7);c.stroke();c.fillStyle='#ff5d73';c.fillRect(x+4,y-8,26,6);c.fillStyle='#999';c.fillRect(x+2,y-2,10,8)}
+ else if(s.t==='equip'){c.fillStyle='#4a3d63';rr(c,x-44,y-26,88,52,6);c.fill();c.fillStyle='#2c2240';c.fillRect(x-38,y-20,36,16);c.fillRect(x+2,y-20,36,16);c.fillRect(x-38,y+2,76,16);c.fillStyle='#4fe0b5';c.fillRect(x-34,y-14,3,3);c.fillRect(x+6,y-14,3,3)}
+ else{c.fillStyle='#5a4636';rr(c,x-40,y-14,80,34,5);c.fill();c.fillStyle='#120d18';rr(c,x-18,y-34,36,24,3);c.fill();c.fillStyle=s.t==='diag'?'#ff9f5a':s.t==='quiz'?'#b18cff':'#4f9dff';c.fillRect(x-15,y-31,30,18);c.fillStyle='#120d18';c.fillRect(x-3,y-10,6,6)}
+ c.restore()}
+
+/* ================= aparelhos (minigame) ================= */
+const EQ={
+ sw:['Switch','Liga os computadores do setor e entrega cada dado só para a porta certa.',()=>`<rect x="10" y="25" width="220" height="44" rx="4" fill="#3a3f4b"/><rect x="10" y="25" width="220" height="7" fill="#525868"/>${[...Array(12)].map((_,i)=>`<rect x="${28+i*16}" y="40" width="12" height="9" fill="#111"/><rect x="${28+i*16}" y="53" width="12" height="9" fill="#111"/><circle cx="${34+i*16}" cy="36" r="1.6" fill="#4fe0b5"/>`).join('')}`],
+ rt:['Roteador','Liga redes diferentes, como a rede da empresa e a internet, e escolhe o caminho dos dados.',()=>`${[60,120,180].map(x=>`<rect x="${x-3}" y="4" width="6" height="40" rx="3" fill="#2a2d33"/>`).join('')}<rect x="35" y="38" width="170" height="40" rx="8" fill="#22252c"/>${[0,1,2,3].map(i=>`<rect x="${60+i*24}" y="58" width="16" height="12" fill="#e8c547"/>`).join('')}<rect x="165" y="58" width="16" height="12" fill="#3d7bd9"/>${[0,1,2,3,4].map(i=>`<circle cx="${60+i*10}" cy="48" r="2" fill="#4fe0b5"/>`).join('')}`],
+ ap:['Access point','Cria a rede Wi-Fi da empresa e liga os aparelhos sem fio à rede cabeada.',()=>`<rect x="0" y="0" width="240" height="14" fill="#cfc8db"/><rect x="116" y="14" width="8" height="12" fill="#bbb"/><ellipse cx="120" cy="52" rx="78" ry="26" fill="#f4f3f8" stroke="#c9c3d6" stroke-width="2"/><ellipse cx="120" cy="52" rx="16" ry="6" fill="none" stroke="#3d9bff" stroke-width="3"/>`],
+ md:['Modem / ONU','Recebe a fibra (ou cabo) da operadora e converte o sinal para a rede.',()=>`<rect x="80" y="10" width="80" height="62" rx="8" fill="#f4f3f8" stroke="#c9c3d6" stroke-width="2"/><text x="92" y="30" font-size="9" font-family="sans-serif" fill="#555">PON</text><text x="92" y="44" font-size="9" font-family="sans-serif" fill="#555">LOS</text><text x="92" y="58" font-size="9" font-family="sans-serif" fill="#555">LAN</text><circle cx="140" cy="27" r="3" fill="#3c3"/><circle cx="140" cy="41" r="3" fill="#ccc"/><circle cx="140" cy="55" r="3" fill="#3c3"/><path d="M120 72 C120 86 60 80 40 88" stroke="#2fa84f" stroke-width="5" fill="none"/><rect x="112" y="66" width="16" height="10" fill="#2fa84f"/>`],
+ pp:['Patch panel','Painel do rack que recebe os cabos das tomadas e organiza as ligações com o switch.',()=>`<rect x="10" y="25" width="220" height="44" rx="2" fill="#1b1b1f"/><rect x="14" y="29" width="212" height="7" fill="#f4f3f8"/>${[...Array(12)].map((_,i)=>`<rect x="${24+i*17}" y="42" width="11" height="10" fill="#eee"/><rect x="${24+i*17}" y="55" width="11" height="10" fill="#eee"/>`).join('')}`],
+ nb:['Nobreak','Mantém os equipamentos ligados quando a energia cai, usando bateria.',()=>`<rect x="80" y="6" width="80" height="80" rx="6" fill="#26272d"/><rect x="92" y="16" width="56" height="20" rx="3" fill="#7fe3ff"/><rect x="100" y="21" width="22" height="10" fill="none" stroke="#123" stroke-width="2"/><rect x="122" y="24" width="3" height="4" fill="#123"/>${[0,1].map(i=>`<circle cx="${102+i*36}" cy="62" r="11" fill="#111"/><rect x="${98+i*36}" y="58" width="2" height="7" fill="#555"/><rect x="${104+i*36}" y="58" width="2" height="7" fill="#555"/>`).join('')}`],
+ sv:['Servidor','Computador potente que guarda arquivos e roda serviços da empresa (DNS, DHCP, sistemas).',()=>`<rect x="20" y="20" width="200" height="54" rx="4" fill="#2b2f38"/>${[...Array(8)].map((_,i)=>`<rect x="${30+i*21}" y="28" width="17" height="38" rx="2" fill="#9aa0ad"/><circle cx="${38+i*21}" cy="60" r="1.6" fill="#4fe0b5"/>`).join('')}<circle cx="206" cy="47" r="4" fill="#3d9bff"/>`],
+ rj:['Conector RJ45','Conector de 8 pinos que vai na ponta do cabo de rede.',()=>`<rect x="40" y="30" width="110" height="38" rx="4" fill="rgba(200,215,240,.6)" stroke="#9fb0cc" stroke-width="2"/>${[...Array(8)].map((_,i)=>`<rect x="${48+i*9}" y="33" width="5" height="14" fill="#d4a017"/>`).join('')}<path d="M70 30 L80 14 L110 14 L120 30" fill="rgba(200,215,240,.6)" stroke="#9fb0cc" stroke-width="2"/><rect x="150" y="38" width="80" height="22" rx="6" fill="#3d7bd9"/>`],
+ al:['Alicate de crimpagem','Ferramenta que prende o conector RJ45 no cabo.',()=>`<path d="M30 60 L120 46 L130 52 L36 74 Z" fill="#c33"/><path d="M30 30 L120 40 L130 34 L36 16 Z" fill="#c33"/><rect x="118" y="30" width="60" height="28" rx="6" fill="#888"/><rect x="176" y="36" width="44" height="16" rx="3" fill="#aaa"/>`],
+ ts:['Testador de cabo','Confere se os 8 fios do cabo estão ligados na ordem certa.',()=>`<rect x="14" y="20" width="96" height="56" rx="8" fill="#ffcc33"/><rect x="148" y="28" width="76" height="40" rx="8" fill="#ffcc33"/>${[...Array(8)].map((_,i)=>`<circle cx="${26+i*11}" cy="62" r="3.5" fill="#3c3"/><circle cx="${158+i*8}" cy="56" r="2.6" fill="#3c3"/>`).join('')}<path d="M110 48 C130 30 130 70 148 48" stroke="#3d7bd9" stroke-width="5" fill="none"/>`]};
+const EQ1=['sw','rt','ap','md','pp','nb','sv'],EQ2=Object.keys(EQ);
+const OSI=[['Switch','Trabalha na camada 2 (enlace) e encaminha quadros pela tabela de endereços MAC.'],['Roteador','Trabalha na camada 3 (rede) e escolhe o caminho entre redes diferentes.'],['Hub','Trabalha na camada 1 (física) e só repete o sinal para todas as portas.'],['Firewall','Permite ou bloqueia conexões por regras de IP, porta e protocolo.'],['Access point','Faz a ponte entre clientes 802.11 (sem fio) e a rede cabeada.'],['Patch panel','Termina o cabeamento horizontal no rack; não tem eletrônica.'],['Servidor DHCP','Entrega IP, máscara, gateway e DNS por concessão (lease).'],['Servidor DNS','Responde consultas e traduz nomes em endereços IP.']];
+const PAIRS={1:[['Roteador','Liga a rede da empresa à internet'],['Switch','Conecta os PCs do setor'],['Access point','Cria a rede Wi-Fi'],['Modem','Converte o sinal da operadora'],['Patch panel','Organiza os cabos das tomadas'],['Nobreak','Segura a energia se faltar luz'],['Servidor','Guarda arquivos e serviços'],['Firewall','Bloqueia acessos indevidos']],
+ 2:[['HTTP','80'],['HTTPS','443'],['DNS','53'],['FTP','21'],['SSH','22'],['DHCP (servidor)','67'],['SMTP (e-mail)','25']],
+ 3:[['/24','255.255.255.0'],['/25','255.255.255.128'],['/26','255.255.255.192'],['/27','255.255.255.224'],['/28','255.255.255.240'],['/30','255.255.255.252'],['/16','255.255.0.0']]};
+const PAIRT={1:['Etiquete o rack','Ligue cada equipamento à função dele.','Função de cada equipamento de rede'],2:['Libere os serviços no firewall','Ligue cada serviço à porta que ele usa.','Portas dos serviços: HTTP, HTTPS, DNS, FTP, SSH'],3:['Organize as sub-redes','Ligue cada prefixo CIDR à máscara em decimal.','Prefixo CIDR e máscara de sub-rede']};
+const WIRES={bl:['Branco-laranja','#f28c28',1],l:['Laranja','#f28c28',0],bv:['Branco-verde','#2fa84f',1],v:['Verde','#2fa84f',0],az:['Azul','#2f6fd6',0],baz:['Branco-azul','#2f6fd6',1],bm:['Branco-marrom','#8b5a2b',1],m:['Marrom','#8b5a2b',0]};
+const ORD={B:['bl','l','bv','az','baz','v','bm','m'],A:['bv','v','bl','az','baz','l','bm','m']};
+const wbg=k=>{const [,c,s]=WIRES[k];return s?`repeating-linear-gradient(90deg,#f4f1ea 0 6px,${c} 6px 12px)`:c};
+
+/* ================= estado ================= */
+let ROOM=null,R=null,myPeer=null,isHost=false,solo=false,roomTried=false,code='';
+let ME={n:'',c:rnd(8),h:0};try{const s=JSON.parse(localStorage.getItem('hio-me')||'null');if(s&&typeof s.n==='string'){ME.n=s.n.slice(0,16);ME.c=(s.c|0)%8;ME.h=(s.h|0)%HATS.length}}catch(e){}
+const saveMe=()=>{try{localStorage.setItem('hio-me',JSON.stringify(ME))}catch(e){}};
+let me={x:spawn(0).x,y:spawn(0).y,f:1,mv:0};
+let G=null,off=0,peers=[],PM={},disp={},learned=new Set(),view='lobby',lastSeen={},LS={},acts=[],aseq=0,hostSeen=0,LAST={};
+let MG=null,OVK='',CB={},CBN=0,keys={},joy=null,lastPub=0,lastHud=0,autoSab=0;
+const hnow=()=>Date.now()-off;
+const cb=fn=>{CBN++;CB[CBN]=fn;return `data-cb="${CBN}"`};
+const prune=()=>{const live=new Set([...document.querySelectorAll('[data-cb]')].map(e=>e.dataset.cb));for(const k in CB)if(!live.has(k))delete CB[k]};
+const B=(label,fn,cls='',attr='')=>`<button type="button" class="btn ${cls}" ${cb(fn)} ${attr}>${label}</button>`;
+document.addEventListener('click',e=>{const el=e.target.closest('[data-cb]');if(!el||el.disabled)return;const f=CB[el.dataset.cb];if(f)f(el,e)});
+const vera=t=>`<div class="vera"><img src="${botImg('#ffc857',3,0)}" width="44" height="44" alt=""><div><b>Vera, técnica sênior:</b> ${t}</div></div>`;
+const decK=s=>typeof s==='string'?[...s].map(c=>String.fromCharCode(c.charCodeAt(0)-3)).join(''):'';
+const encK=s=>[...s].map(c=>String.fromCharCode(c.charCodeAt(0)+3)).join('');
+const hkId=()=>G&&G.md==='inf'?decK(G.k):null;
+const amH=()=>hkId()===myPeer;
+const myPl=()=>G&&G.pl&&G.pl[myPeer];
+const inGame=()=>!!(G&&G.order&&G.order.includes(myPeer)&&G.ph!=='lobby');
+let AC=null;function beep(f,d,v=.06){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=f;o.type='square';g.gain.value=v;o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(e){}}
+
+
+/* ================= sala online fora do Claude (Supabase Realtime) ================= */
+const WEB=!!(window.HI_RT&&window.HI_RT.url);
+function supaRoom(cfg){const sb=window.supabase.createClient(cfg.url,cfg.key,{realtime:{params:{eventsPerSecond:30}}});const me=Math.random().toString(36).slice(2,12);
+ return {join:async name=>{const ch=sb.channel('hacker-infiltrado:'+name,{config:{presence:{key:me},broadcast:{self:false}}});const st={},subs=[];let mine={},last=0,timer=null,lastTrack=0,ka=null,ok=false;
+  const snap=()=>{const now=Date.now();return Object.entries(st).filter(([k,v])=>k===me||now-v.t<15000).map(([k,v])=>Object.freeze({peer:k,by:null,isMe:k===me,sameTab:k===me,kind:'viewer',guest:false,presence:v.p,updatedAt:v.t}))};
+  let pend=false;const notify=()=>{if(pend)return;pend=true;requestAnimationFrame(()=>{pend=false;const ps=snap();for(const f of subs){try{f({peers:ps,joined:[],left:[],updated:[]})}catch(e){}}})};
+  const send=force=>{if(!ok)return;const now=Date.now();if(!force&&now-last<110){if(!timer)timer=setTimeout(()=>{timer=null;send(true)},110-(now-last));return}last=now;ch.send({type:'broadcast',event:'p',payload:{k:me,p:mine}});if(now-lastTrack>4000){lastTrack=now;ch.track({p:mine}).catch(()=>{})}};
+  ch.on('broadcast',{event:'p'},({payload})=>{if(!payload||payload.k===me||typeof payload.k!=='string')return;st[payload.k]={p:payload.p||{},t:Date.now()};notify()});
+  ch.on('broadcast',{event:'hello'},()=>{setTimeout(()=>send(true),Math.random()*300)});
+  ch.on('broadcast',{event:'bye'},({payload})=>{if(payload&&payload.k){delete st[payload.k];notify()}});
+  ch.on('presence',{event:'sync'},()=>{const ps=ch.presenceState(),keys=new Set(Object.keys(ps));for(const k of Object.keys(st))if(k!==me&&!keys.has(k)&&Date.now()-st[k].t>6000)delete st[k];for(const k of keys){if(k===me||st[k])continue;const m=ps[k][ps[k].length-1];if(m&&m.p)st[k]={p:m.p,t:Date.now()}}notify()});
+  await new Promise((res,rej)=>{const to=setTimeout(()=>rej(new Error('timeout')),12000);ch.subscribe(s=>{if(s==='SUBSCRIBED'){clearTimeout(to);ok=true;ch.track({p:mine}).catch(()=>{});ch.send({type:'broadcast',event:'hello',payload:{}});res()}else if(s==='CHANNEL_ERROR'||s==='TIMED_OUT'){clearTimeout(to);rej(new Error(s))}})});
+  st[me]={p:mine,t:Date.now()};ka=setInterval(()=>send(true),2500);
+  addEventListener('pagehide',()=>{try{ch.send({type:'broadcast',event:'bye',payload:{k:me}})}catch(e){}});
+  return {name,presence:async patch=>{mine=Object.assign({},mine,patch);for(const k in patch)if(patch[k]===null)delete mine[k];st[me]={p:mine,t:Date.now()};notify();send(false)},
+   onPeers:f=>{subs.push(f);setTimeout(()=>f({peers:snap(),joined:[],left:[],updated:[]}),0);return()=>{}},peers:snap,connected:()=>ok,
+   leave:async()=>{clearInterval(ka);ok=false;try{await ch.send({type:'broadcast',event:'bye',payload:{k:me}})}catch(e){}try{await sb.removeChannel(ch)}catch(e){}}}}}}
+
+/* ================= lobby ================= */
+function lob(html){view='lobby';$('#cv').style.display='none';$('#hud').style.display='none';closeOv();const l=$('#lob');l.style.display='block';l.innerHTML=`<div class="box">${html}</div>`;prune()}
+function charCard(taken){return `<div class="card"><div class="prev"><img src="${botImg(COLORS[ME.c],ME.h,0)}" width="96" height="96" alt="Seu personagem"><div style="flex:1"><label for="nm"><b>Seu nome</b></label><input id="nm" class="tx" maxlength="14" placeholder="Ex.: Nicolas" value="${esc(ME.n)}"></div></div>
+ <p style="margin:14px 0 6px"><b>Cor</b></p><div class="row">${COLORS.map((c,i)=>`<button type="button" class="sw ${ME.c===i?'sel':''}" style="background:${c}" aria-label="${COLN[i]}" ${taken&&taken.has(i)&&ME.c!==i?'disabled':''} ${cb(()=>{ME.c=i;saveMe();if(R)pubMe();rerenderLobby()})}></button>`).join('')}</div>
+ <p style="margin:14px 0 6px"><b>Acessório</b></p><div class="hats">${HATS.map((h,i)=>`<button type="button" class="hat ${ME.h===i?'sel':''}" aria-pressed="${ME.h===i}" ${cb(()=>{ME.h=i;saveMe();if(R)pubMe();rerenderLobby()})}><img src="${botImg(COLORS[ME.c],i,0)}" width="48" height="48" alt="">${h}</button>`).join('')}</div></div>`}
+let rerenderLobby=()=>home();
+document.addEventListener('input',e=>{if(e.target.id==='nm'){ME.n=e.target.value.slice(0,14);saveMe();if(R)pubMe()}if(e.target.id==='cd')e.target.value=e.target.value.replace(/\D/g,'').slice(0,4)});
+function home(msg){rerenderLobby=()=>home(msg);const online=!!ROOM;
+ lob(`<h1>Hacker Infiltrado</h1><p>Alguém está sabotando a rede da empresa. Ande pelo escritório, faça as tarefas de redes e descubra quem é o hacker antes que a rede caia.</p>
+ ${msg?`<p class="note">${esc(msg)}</p>`:''}${charCard()}
+ <div class="card"><h3>Jogar com a turma, cada um no seu celular</h3>
+ ${!roomTried?'<p class="mute">Conectando ao modo online…</p>':online?`<div class="row">${B('Criar sala',createRoom,'pri')}</div><p style="margin:14px 0 6px"><b>Ou entre com o código da sala</b></p><div class="row"><input id="cd" class="tx" inputmode="numeric" placeholder="0000" style="max-width:160px;font-family:'JetBrains Mono',monospace;letter-spacing:.2em"> ${B('Entrar',()=>joinRoom(($('#cd').value||'').trim()))}</div>`:
+ (WEB?'<p class="note">Não deu para conectar ao servidor do jogo. Confira a internet e recarregue a página. Enquanto isso, dá para treinar sozinho.</p>':'<p class="note">O modo online só funciona com o link aberto no Claude, com a conta conectada. Mesmo assim você pode treinar sozinho aqui.</p>')}</div>
+ <div class="card"><h3>Treinar sozinho</h3><p>Faça as tarefas e conserte as sabotagens de um vírus automático. Ótimo para aprender antes de jogar com a turma.</p>${B('Treinar sozinho',startSolo)}</div>
+ <details class="card"><summary style="cursor:pointer;font-weight:800;min-height:28px">Como jogar</summary><ol class="steps" style="margin-top:10px">
+ <li>Um jogador cria a sala e passa o código de 4 números. Os outros entram com o código (2 a 6 jogadores).</li>
+ <li>Com 4 ou mais, um de vocês é o <b>hacker</b>, em segredo. Com 2 ou 3, vocês jogam juntos contra um vírus.</li>
+ <li>Palavras sublinhadas, como <span class="tt" role="button" tabindex="0" data-tip="10">DNS</span>, têm uma dica escondida: toque nelas.</li><li>A partida tem até 3 fases (manhã, tarde e noite). Concluir as tarefas de uma fase sobe o nível: Explorador, Técnico e Especialista.</li><li>Técnicos andam pelo escritório e fazem as tarefas (crimpar cabo, configurar IP, ligar o patch panel…). A barra de cima enche a cada tarefa.</li>
+ <li>O hacker finge fazer tarefas, <b>desconecta</b> técnicos e <b>sabota</b> setores. Sabotagem: alguém precisa ir ao switch do setor e resolver o chamado antes do tempo acabar.</li>
+ <li>Achou alguém desconectado? <b>Reporte</b>. Desconfiou? Aperte a <b>emergência</b> na mesa do corredor. Na reunião, conversem e votem.</li>
+ <li>Técnicos vencem completando todas as tarefas ou demitindo o hacker. O hacker vence se 3 setores caírem ou se sobrar só 1 técnico.</li></ol></details>`)}
+
+async function initRoom(){try{if(WEB&&window.supabase&&window.supabase.createClient){ROOM=supaRoom(window.HI_RT)}else if(window.claude&&typeof window.claude.use==='function'){ROOM=await Promise.race([window.claude.use('room'),new Promise(r=>setTimeout(()=>r(null),10000))])}}catch(e){ROOM=null}roomTried=true;if(view==='lobby'&&!R)rerenderLobby()}
+function needName(){const n=(ME.n||'').trim();if(!n){const i=$('#nm');if(i){i.focus();i.style.borderColor='var(--bad)'}return false}return true}
+async function createRoom(){if(!needName())return;code=String(1000+rnd(9000));isHost=true;await enter()}
+async function joinRoom(c){if(!needName())return;if(!/^\d{4}$/.test(c)){home('Digite o código de 4 números da sala.');return}code=c;isHost=false;await enter()}
+async function enter(){lob('<h2>Entrando na sala…</h2>');try{R=await ROOM.join('hi-'+code)}catch(e){R=null;isHost=false;home('Não deu para entrar na sala agora. Tente de novo.');return}
+ solo=false;G=isHost?{ph:'lobby',lv:2,st:Date.now()}:null;LAST={};hostSeen=Date.now();
+ R.onPeers(ch=>{peers=ch.peers;onPeers()});pubMe();waitRoom()}
+function leave(){try{if(R)R.leave()}catch(e){}R=null;isHost=false;G=null;solo=false;home()}
+function pubMe(extra){if(!R)return;const p={v:1,n:(ME.n||'').trim().slice(0,14),c:ME.c,h:ME.h,x:Math.round(me.x),y:Math.round(me.y),f:me.f,m:me.mv?1:0,acts};if(isHost){p.host=1;p.G=G}Object.assign(p,extra||{});R.presence(p).catch(()=>{})}
+function players(){return peers.filter(p=>p.presence&&p.presence.v===1)}
+function onPeers(){PM={};for(const p of peers){PM[p.peer]=p;if(p.sameTab)myPeer=p.peer}
+ if(!isHost){const hs=peers.filter(p=>p.presence&&p.presence.host&&p.presence.G).sort((a,b)=>a.peer<b.peer?-1:1)[0];if(hs){hostSeen=Date.now();const js=JSON.stringify(hs.presence.G);if(js!==LAST.raw){LAST.raw=js;G=JSON.parse(js);off=Date.now()-(G.st||Date.now());onState()}}}
+ else{// cores repetidas: ninguém precisa resolver aqui
+ }
+ if(view==='wait'){const sig=JSON.stringify(players().map(p=>[p.peer,p.presence.n,p.presence.c,p.presence.h,p.presence.host]))+(G?G.ph+G.lv:'');if(sig!==LAST.wsig){LAST.wsig=sig;waitRoom()}}}
+function waitRoom(){if(!R)return;rerenderLobby=waitRoom;const ps=players(),taken=new Set(ps.filter(p=>!p.sameTab).map(p=>p.presence.c));
+ if(ps.some(p=>!p.sameTab&&p.presence.c===ME.c&&myPeer&&p.peer<myPeer)){const free=[...Array(8).keys()].find(i=>!taken.has(i));if(free!==undefined){ME.c=free;saveMe();pubMe()}}
+ const hostP=ps.find(p=>p.presence.host),lv=G?G.lv:2,running=G&&G.ph&&G.ph!=='lobby';
+ const plHtml=`<h3>Jogadores (${ps.length} de 6)</h3><ul class="plist">${ps.map(p=>`<li><img src="${botImg(COLORS[(p.presence.c|0)%8],(p.presence.h|0)%HATS.length,0)}" width="44" height="44" alt="">${esc(String(p.presence.n||'Sem nome').slice(0,14))}${p.sameTab?' <span class="mute">(você)</span>':''}${p.presence.host?' <span class="mute">· anfitrião</span>':''}</li>`).join('')}</ul>
+ <p class="mute" style="margin-top:10px">${ps.length>=4?'Modo Infiltrado: um de vocês será o hacker.':'Com 2 ou 3 jogadores: modo cooperativo contra um vírus. Com 4 ou mais entra o hacker.'}</p>`;
+ const wkey=[isHost,lv,running,!!hostP,ME.c,ME.h,[...taken].sort().join(),ps.length>6].join('|');
+ if(view==='wait'&&LAST.wkey===wkey&&$('#pl')){$('#pl').innerHTML=plHtml;const sb=$('#startB');if(sb)sb.textContent=`Começar partida (${ps.length})`;return}
+ if(document.activeElement&&document.activeElement.id==='nm'&&view==='wait'){const pe=$('#pl');if(pe)pe.innerHTML=plHtml;return}
+ LAST.wkey=wkey;
+ lob(`<p class="mute" style="margin:0">Código da sala</p><div class="code">${esc(code)}</div><p>Passe esse código para a turma. Todo mundo abre este mesmo link${WEB?'':' no Claude'} e entra com ele.</p>
+ ${running?'<p class="note">Tem uma partida rolando. Você entra na próxima.</p>':''}
+ ${!isHost&&!hostP?'<p class="note">Procurando o anfitrião da sala…</p>':''}
+ <div class="card" id="pl">${plHtml}</div>
+ ${isHost?`<div class="card"><h3>Fase inicial</h3><p class="mute">A partida tem fases: cada fase concluída sobe um nível (Explorador → Técnico → Especialista). Quem já sabe redes pode começar mais alto.</p>${[1,2,3].map(l=>`<button type="button" class="lv ${lv===l?'sel':''}" ${cb(()=>{G.lv=l;G.st=Date.now();pubMe();waitRoom()})}><b>Fase ${l}: ${FASEN[l]} · ${LVN[l]}</b>${FASED[l]} ${l<3?`Depois sobe até o Especialista (${4-l} fases).`:'Fase única.'}</button>`).join('')}</div>`:`<p>Começa em: <b>${LVN[lv]||'…'}</b> (sobe a cada fase)</p>`}
+ ${charCard(taken)}
+ <div class="row">${isHost?B(`Começar partida (${ps.length})`,()=>hostStart(),'pri',(ps.length>6?'disabled ':'')+'id="startB"'):'<span class="mute">Aguardando o anfitrião começar…</span>'}${B('Sair da sala',leave,'ghost')}</div>`);view='wait'}
+
+/* ================= anfitrião (regras do jogo) ================= */
+function hostStart(ids){const now=Date.now();const order=ids||players().slice(0,6).map(p=>p.peer);if(!order.length&&solo)order.push(myPeer);
+ const md=order.length>=4?'inf':'coop';const pl={};
+ order.forEach((id,i)=>{const pr=solo?{n:ME.n||'Você',c:ME.c,h:ME.h}:(PM[id]&&PM[id].presence)||{};pl[id]={n:String(pr.n||'Jogador').slice(0,14),c:(pr.c|0)%8,h:(pr.h|0)%HATS.length,al:1,tk:shuf(ST.map(s=>s.id)).slice(0,TASKS),dn:0,tot:0,em:1}});
+ const lv=G&&(G.lv0||G.lv)||1;G={ph:'play',lv,lv0:lv,fase:1,nf:4-lv,md,order,pl,k:md==='inf'?encK(pick(order)):'',sec:[0,0,0,0,0],sab:null,bodies:[],meet:null,res:null,win:null,tp:(G&&G.tp||0)+1,kr:now+18000,sr:now+22000,st:now,n:(G&&G.n||0)+1};
+ autoSab=now+28000;for(const p of peers){const a=p.presence&&p.presence.acts;if(Array.isArray(a))for(const x of a)if(x&&typeof x.s==='number')LS[p.peer]=Math.max(LS[p.peer]||0,x.s)}hostPublish(true);onState()}
+let lastG=0,gDirty=false,goneSince={};
+function hostPublish(force){if(!G)return;G.st=Date.now();if(R)pubMe();lastG=Date.now();gDirty=false;if(force)onState()}
+function posOf(id){if(id===myPeer)return me;const p=PM[id];return p&&p.presence&&typeof p.presence.x==='number'?{x:p.presence.x,y:p.presence.y}:null}
+function hostTick(){if(!isHost||!G)return;const now=Date.now();let ch=false;
+ for(const p of peers){if(p.sameTab||!p.presence||!Array.isArray(p.presence.acts))continue;for(const a of p.presence.acts.slice(-8)){if(!a||typeof a.s!=='number')continue;if(a.s<=(LS[p.peer]||0))continue;LS[p.peer]=a.s;if(hostAct(p.peer,a))ch=true}}
+ if(G.ph==='play'||G.ph==='meet'){for(const id of G.order){if(id===myPeer||solo)continue;if(PM[id]){goneSince[id]=0;continue}goneSince[id]=goneSince[id]||now;if(now-goneSince[id]>9000&&G.pl[id].al){G.pl[id].al=0;G.pl[id].gone=1;ch=true}}}
+ if(G.ph==='play'){if(G.sab&&now>G.sab.d){G.sec[G.sab.s]=2;G.sab=null;autoSab=now+20000;ch=true}
+  if(G.md==='coop'&&!G.sab&&now>autoSab){const on=[0,1,2,3,4].filter(s=>G.sec[s]===0);if(on.length){startSab(pick(on));ch=true}}
+  if(checkWin())ch=true}
+ if(G.ph==='meet'){const al=G.order.filter(id=>G.pl[id].al);if(now>G.meet.end||al.every(id=>G.meet.votes[id]!==undefined)){resolveMeet();ch=true}}
+ if(G.ph==='res'&&now>G.res.end){G.ph='play';G.bodies=[];G.res=null;G.tp++;G.kr=now+LVP[G.lv].kcd*.8;if(G.sab)G.sab.d=now+(G.sab.rem||20000);checkWin();ch=true}
+ if(ch){hostPublish();onState()}else if(now-lastG>1500)hostPublish()}
+function startSab(s){const pool=INC.filter(i=>i.lv===G.lv);G.sab={s,i:pick(pool).id,d:Date.now()+LVP[G.lv].sab};autoSab=Date.now()+LVP[G.lv].sab+22000+rnd(15000)}
+function hostAct(id,a){const pl=G&&G.pl&&G.pl[id];if(!pl)return false;const now=Date.now(),hk=hkId(),t=a.t,v=a.a;
+ if(G.ph==='play'){
+  if(t==='task'){if(id===hk)return false;const i=pl.tk.indexOf(v);if(i<0||pl.dn&(1<<i))return false;pl.dn|=1<<i;pl.tot=(pl.tot||0)+1;checkWin();return true}
+  if(t==='fix'){if(!pl.al||!G.sab||G.sab.s!==v)return false;G.sec[v]=0;G.sab=null;return true}
+  if(t==='kill'){if(id!==hk||!pl.al||now<G.kr)return false;const tg=G.pl[v];if(!tg||!tg.al||v===hk)return false;const a1=posOf(id),a2=posOf(v);if(!a1||!a2||dist(a1,a2)>170)return false;tg.al=0;G.bodies.push({p:v,x:Math.round(a2.x),y:Math.round(a2.y)});G.kr=now+LVP[G.lv].kcd;checkWin();return true}
+  if(t==='sab'){if(id!==hk||!pl.al||now<G.sr||G.sab||G.sec[v]!==0)return false;startSab(v);G.sr=now+LVP[G.lv].kcd+10000;return true}
+  if(t==='report'||t==='emg'){if(!pl.al)return false;if(t==='emg'){if(!pl.em)return false;pl.em=0}else{const b=G.bodies[v];const p=posOf(id);if(!b||!p||dist(p,b)>230)return false}
+   G.ph='meet';G.meet={by:id,why:t,who:t==='report'?G.bodies[v].p:null,end:now+LVP[G.lv].meet,votes:{}};if(G.sab)G.sab.rem=Math.max(15000,G.sab.d-now);return true}}
+ if(G.ph==='meet'&&t==='vote'){if(!pl.al||G.meet.votes[id]!==undefined)return false;if(v!=='skip'&&!(G.pl[v]&&G.pl[v].al))return false;G.meet.votes[id]=v;return true}
+ return false}
+function resolveMeet(){const cnt={skip:0};for(const v of Object.values(G.meet.votes))cnt[v]=(cnt[v]||0)+1;
+ const arr=Object.entries(cnt).filter(e=>e[0]!=='skip').sort((a,b)=>b[1]-a[1]);let out=null;
+ if(arr.length&&arr[0][1]>cnt.skip&&(arr.length===1||arr[0][1]>arr[1][1]))out=arr[0][0];
+ if(out)G.pl[out].al=0;G.res={out,h:out!==null&&out===hkId(),cnt,end:Date.now()+8000};G.ph='res';G.meet=null}
+function checkWin(){if(!G||G.win||G.ph==='end')return false;const hk=hkId(),techs=G.order.filter(id=>id!==hk);
+ const total=techs.length*TASKS,done=techs.reduce((s,id)=>s+bits(G.pl[id].dn),0);
+ let w=null;if(total&&done>=total){if(G.lv<3){nextFase();return true}w=['t',G.nf>1?'A equipe venceu as '+G.nf+' fases: a rede está segura!':'A equipe concluiu todas as tarefas: a rede está segura!']}
+ else if(G.sec.filter(x=>x===2).length>=3)w=['h',G.md==='coop'?'Três setores caíram: o vírus derrubou a rede.':'Três setores caíram: o hacker derrubou a rede.'];
+ else if(G.md==='inf'&&G.ph!=='res'){if(!G.pl[hk].al)w=['t',G.pl[hk].gone?'O hacker saiu da partida.':'O hacker foi demitido!'];else if(techs.filter(id=>G.pl[id].al).length<=1)w=['h','Sobrou só um técnico conectado: o hacker dominou a rede.']}
+ if(w){G.win={w:w[0],why:w[1]};G.ph='end';G.sab=null;return true}return false}
+function nextFase(){const now=Date.now();G.lv++;G.fase++;for(const id of G.order){const p=G.pl[id];p.tk=shuf(ST.map(s=>s.id)).slice(0,TASKS);p.dn=0}if(G.sab){G.sec[G.sab.s]=0;G.sab=null}G.kr=Math.max(G.kr,now+LVP[G.lv].kcd*.6);G.sr=Math.max(G.sr,now+LVP[G.lv].kcd*.8);autoSab=now+25000}
+const bits=n=>{let c=0;while(n){c+=n&1;n>>=1}return c};
+function act(t,a){aseq++;const x={s:aseq,t,a};acts.push(x);if(acts.length>8)acts.shift();if(isHost){if(hostAct(myPeer,x)){hostPublish();onState()}}else pubMe()}
+
+/* ================= reação ao estado ================= */
+function onState(){if(!G)return;
+ if(G.ph==='lobby'){if(view!=='wait'&&R){closeOv();MG=null;waitRoom()}else if(view==='wait')waitRoom();LAST.tp=null;return}
+ if(!inGame()){if(view!=='wait'&&R)waitRoom();return}
+ if(view!=='game')startView();
+ if(G.tp!==LAST.tp){LAST.tp=G.tp;const s=spawn(G.order.indexOf(myPeer));me.x=s.x;me.y=s.y;disp={}}
+ if(G.ph==='play'&&LAST.splash!==G.n){LAST.splash=G.n;LAST.fase=G.fase;showRole()}
+ else if(G.ph==='play'&&LAST.fase!==G.fase){LAST.fase=G.fase;showFase()}
+ const pl=myPl();if(LAST.al===1&&pl.al===0&&G.ph==='play'&&LAST.n===G.n){MG=null;ovShow(`<h2>Você foi desconectado!</h2><p>O hacker tirou o seu cabo. Agora você é um <b>fantasma</b>: atravessa paredes e ainda pode fazer suas tarefas para ajudar a equipe. Você não vota nem reporta.</p>${B('Continuar como fantasma',closeOv,'pri')}`,'dead');beep(180,.4)}
+ LAST.al=pl.al;LAST.n=G.n;
+ if(G.sab&&(!LAST.sab||LAST.sab.s!==G.sab.s||LAST.sab.d!==G.sab.d)&&G.ph==='play')beep(620,.15);LAST.sab=G.sab;
+ if(G.ph==='meet'){const k='M'+JSON.stringify(G.meet.votes)+G.meet.end;if(OVK!==k){if(MG)MG=null;if(OVK.slice(0,1)!=='M')beep(440,.25);meetView();OVK=k}}
+ else if(G.ph==='res'){const k='R'+G.res.end;if(OVK!==k){resView();OVK=k}}
+ else if(G.ph==='end'){const k='E'+G.n;if(OVK!==k){endView();OVK=k}}
+ else if(OVK&&'MRE'.includes(OVK[0])){closeOv()}
+ updHud(true)}
+function showFase(){MG=null;const h=amH();ovShow(`<div style="text-align:center"><p class="mute">Fase ${G.fase-1} concluída!</p><p class="big" style="color:var(--warn)">Fase ${G.fase} de ${G.nf}: ${FASEN[G.lv]}</p><p style="font-size:18px">Nível <b>${LVN[G.lv]}</b>: ${FASED[G.lv]}</p><p>${h?'Suas novas tarefas falsas já estão na lista. As vítimas enxergam menos agora.':'Novas tarefas, mais difíceis. As sabotagens ficam mais rápidas e a visão no escuro diminui.'}</p>${B('Bora!',closeOv,'pri','data-focus')}</div>`,'fase');beep(660,.12);setTimeout(()=>beep(880,.18),140);setTimeout(()=>{if(OVK==='fase')closeOv()},6000)}
+function showRole(){const pl=myPl(),h=amH(),img=botImg(COLORS[pl.c],pl.h,0);MG=null;
+ ovShow(`<div style="text-align:center"><p class="mute">${G.md==='inf'?'Há 1 hacker entre vocês':'Modo cooperativo'} · Fase 1 de ${G.nf}: ${FASEN[G.lv]} (${LVN[G.lv]})</p><img src="${img}" width="120" height="120" alt="" style="${h?'filter:drop-shadow(0 0 18px #ff5d73)':''}"><p class="big" style="color:${h?'var(--bad)':'var(--ok)'}">${h?'Você é o HACKER':G.md==='inf'?'Você é técnico(a)':'Equipe de TI'}</p><p>${h?'Sabote setores, desconecte técnicos e fuja pelos dutos, que só você pode usar. Finja fazer tarefas para não levantar suspeita.':G.md==='inf'?`Façam as tarefas de cada fase (${G.nf>1?G.nf+' fases, cada uma mais difícil':'fase única'}), consertem as sabotagens e fiquem de olho: alguém aqui está derrubando a rede.`:`Um vírus vai sabotar a rede. Concluam as tarefas de ${G.nf>1?'todas as '+G.nf+' fases':'todas as tarefas'} antes que 3 setores caiam.`}</p>${B('Começar',closeOv,'pri','data-focus')}</div>`,'role');beep(h?200:520,.3);setTimeout(()=>{if(OVK==='role')closeOv()},7000)}
+function startView(){view='game';$('#lob').style.display='none';$('#cv').style.display='block';$('#hud').style.display='block';if(!STATIC)buildStatic();resize();LAST.tp=null;LAST.al=1;LAST.n=G.n}
+
+/* ================= overlay ================= */
+function ovShow(html,kind,closable){OVK=kind||'x';const o=$('#ov');o.innerHTML=`<div class="card" role="dialog" aria-modal="true">${closable?`<button type="button" class="x" aria-label="Fechar" ${cb(()=>{MG=null;closeOv()})}>×</button>`:''}${html}</div>`;o.classList.add('show');prune();const f=o.querySelector('[data-focus]');if(f)f.focus({preventScroll:true})}
+function closeOv(){const o=$('#ov');o.classList.remove('show');o.innerHTML='';OVK=''}
+$('#bGl').addEventListener('click',()=>{if(G&&G.ph!=='play')return;MG=null;ovShow(`<h2>Glossário de redes</h2><dl class="gl">${GLOSS.map(g=>`<dt>${g[0]}</dt><dd>${g[1]}</dd>`).join('')}</dl>`,'gl',true)});
+const openMap=()=>{if(G&&G.ph!=='play')return;MG=null;ovShow(`<h2>Mapa</h2><canvas id="mm" width="960" height="440"></canvas><p class="mute" style="margin-top:8px">Amarelo: suas tarefas · vermelho: setor com problema · branco: você${amH()?' · lilás: dutos':''}</p>`,'map',true);drawMini()};$('#bMap').addEventListener('click',openMap);$('#mini').addEventListener('click',openMap);
+function drawMini(){const c=$('#mm');if(!c)return;const x=c.getContext('2d');x.drawImage(STATIC,0,0,960,440);const s=.4;
+ if(G)G.sec.forEach((v,i)=>{if(v||(G.sab&&G.sab.s===i)){const r=ROOMS.find(q=>q.s===i);x.fillStyle=v===2?'rgba(255,93,115,.45)':'rgba(255,93,115,.3)';x.fillRect(r.x*s,r.y*s,r.w*s,r.h*s)}});
+ const pl=myPl();if(pl)pl.tk.forEach((id,i)=>{if(pl.dn&(1<<i))return;const st=ST[id];x.fillStyle='#ffc857';x.beginPath();x.arc(st.x*s,st.y*s,9,0,7);x.fill()});
+ if(G&&G.sab){const p=SWP[G.sab.s];x.strokeStyle='#ff5d73';x.lineWidth=4;x.beginPath();x.arc(p.x*s,p.y*s,14,0,7);x.stroke()}
+ if(amH()){x.fillStyle='#b18cff';for(const v of VENTS){x.beginPath();x.arc(v.x*s,v.y*s,7,0,7);x.fill()}}
+ x.fillStyle='#fff';x.beginPath();x.arc(me.x*s,me.y*s,8,0,7);x.fill()}
+function drawCorner(){const c=$('#mini');if(!c||!G)return;const x=c.getContext('2d'),s=c.width/W,pl=myPl();x.clearRect(0,0,c.width,c.height);
+ x.fillStyle='#211a2c';x.fillRect(60*s,420*s,2280*s,260*s);
+ ROOMS.forEach((r,i)=>{const bad=r.s>=0&&(G.sec[r.s]===2),sab=r.s>=0&&G.sab&&G.sab.s===r.s;x.fillStyle=bad?'#5a1626':sab?(Date.now()%800<400?'#7a2234':'#3e1a26'):FLOOR[i];x.fillRect(r.x*s,r.y*s,r.w*s,r.h*s);x.strokeStyle='#4a3d63';x.lineWidth=1.5;x.strokeRect(r.x*s,r.y*s,r.w*s,r.h*s);x.fillStyle='rgba(243,238,248,.75)';x.font='800 21px Manrope,sans-serif';x.textAlign='center';x.fillText(ABBR[r.n],(r.x+r.w/2)*s,(r.y+r.h/2)*s+8)});
+ x.textAlign='left';x.fillStyle='#ff3b55';x.beginPath();x.arc(TABLE.x*s,TABLE.y*s,4,0,7);x.fill();
+ if(pl)pl.tk.forEach((id,i)=>{if(pl.dn&(1<<i))return;const st=ST[id];x.fillStyle='#ffc857';x.beginPath();x.arc(st.x*s,st.y*s,5,0,7);x.fill()});
+ if(amH()){x.fillStyle='#b18cff';for(const v of VENTS){x.fillRect(v.x*s-4,v.y*s-3,8,6)}}
+ if(G.sab){const p=SWP[G.sab.s];x.strokeStyle='#ff5d73';x.lineWidth=2.5;x.beginPath();x.arc(p.x*s,p.y*s,8,0,7);x.stroke()}
+ const pulse=5+2*Math.sin(Date.now()/200);x.fillStyle='rgba(255,255,255,.3)';x.beginPath();x.arc(me.x*s,me.y*s,pulse+3,0,7);x.fill();x.fillStyle='#fff';x.beginPath();x.arc(me.x*s,me.y*s,5,0,7);x.fill()}
+
+/* ================= minigames ================= */
+function openTask(st){const lv=G.lv,fake=amH();MG={st,lv,fake,kind:st.t,hint:lv===1&&st.t==='crimp'};MG.s=genMG(st.t,lv,st);mgRender()}
+function openFix(s){const I=INC.find(i=>i.id===G.sab.i);MG={fix:s,lv:G.lv,kind:'diag',hint:false};MG.s=genMG('diag',G.lv,{sec:s},I);mgRender()}
+function genMG(k,lv,st,I){
+ if(k==='crimp'){const std=lv===3?pick(['A','B']):'B';return {std,pool:shuf(ORD[std]),placed:[],msg:''}}
+ if(k==='patch'){const ps=shuf(PAIRS[lv]).slice(0,4);return {ps,right:shuf(ps.map((p,i)=>i)),sel:null,ok:[],msg:''}}
+ if(k==='ip'){const s=st.sec,v=SECT[s].v,S=SECT[s].n;const h=20+rnd(180),o=SECT.filter(x=>x.v!==v)[rnd(4)].v;const F=[];
+  if(lv<3){F.push({k:'IP do PC',o:[[`192.168.${v}.${h}`,''],[`192.168.${o}.${h}`,`Esse IP é da rede 192.168.${o}.x, de outro setor.`],[`192.168.${v}.1`,'Esse endereço já é do roteador (gateway). Daria conflito.']].concat(lv===2?[[`192.168.${v}.255`,'O .255 é o endereço de broadcast da rede, não pode ir num PC.']]:[])});
+   F.push({k:'Máscara',o:[['255.255.255.0',''],['255.255.255.255','Essa máscara deixa o PC sozinho, sem rede nenhuma.'],['0.0.0.0','Máscara 0.0.0.0 não define rede nenhuma.']]});
+   F.push({k:'Gateway',o:[[`192.168.${v}.1`,''],['8.8.8.8','8.8.8.8 é um servidor de DNS do Google, não o roteador do setor.'],[`192.168.${v}.${h}`,'Esse é o IP do próprio PC: ele não pode ser a própria saída.']]});
+   if(lv===2)F.push({k:'DNS',o:[['192.168.99.10',''],['6.6.6.6','Servidor desconhecido: pode ser de um atacante.'],[`192.168.${v}.255`,'Isso é o broadcast da rede, não um servidor DNS.']]});
+   F.forEach(f=>f.ord=shuf(f.o.map((_,j)=>j)));return {F,sel:F.map(()=>null),res:null,txt:lv===1?`O PC novo ${de(S)} está sem rede. A rede do setor é <b>192.168.${v}.0</b> com máscara <b>255.255.255.0</b>, e o roteador do setor é o <b>192.168.${v}.1</b>. Escolha a configuração certa.`:`O PC novo ${de(S)} está sem rede. A VLAN ${v} usa a rede <b>192.168.${v}.0/24</b>; o roteador fica no primeiro endereço e o DNS da empresa é o servidor <b>192.168.99.10</b>.`,gw:`192.168.${v}.1`,ip:`192.168.${v}.${h}`}}
+  const b=pick([0,64,128,192]),hh=b+2+rnd(58),other=(b+64)%256+10;
+  F.push({k:'IP do PC',o:[[`192.168.${v}.${hh}`,''],[`192.168.${v}.${b}`,`192.168.${v}.${b} é o endereço da rede /26, não vai em PC.`],[`192.168.${v}.${b+63}`,`192.168.${v}.${b+63} é o broadcast dessa sub-rede.`],[`192.168.${v}.${other}`,`Esse IP cai em outra sub-rede /26 (blocos de 64).`]]});
+  F.push({k:'Máscara',o:[['255.255.255.192',''],['255.255.255.224','Essa é a máscara /27 (blocos de 32).'],['255.255.255.0','Essa é a /24, a rede inteira, não a /26.']]});
+  F.push({k:'Gateway',o:[[`192.168.${v}.${b+1}`,''],[`192.168.${v}.${b+63}`,'Esse é o broadcast, não pode ser gateway.'],[`192.168.${v}.${b===0?129:1}`,'Esse endereço está fora da sub-rede do PC.']]});
+  F.forEach(f=>f.ord=shuf(f.o.map((_,j)=>j)));return {F,sel:F.map(()=>null),res:null,txt:`${S} usa a sub-rede <b>192.168.${v}.${b}/26</b>. O gateway é o primeiro endereço utilizável da sub-rede.`,gw:`192.168.${v}.${b+1}`,ip:`192.168.${v}.${hh}`}}
+ if(k==='diag'){I=I||pick(INC.filter(i=>i.lv===lv));const s=st.sec,c={S:SECT[s].n,V:SECT[s].v,H:11+rnd(230)};const out=I.o(c);const ks=Object.keys(out).filter(x=>{const t=TOOLS.find(y=>y.k===x);return t&&t.lv<=lv});
+  return {I,c,out,ks,show:Math.min(2,ks.length),opts:shuf([I.op[0],...shuf(I.op.slice(1)).slice(0,2)]),ans:null}}
+ if(k==='equip'){if(lv===3){const q=pick(OSI);return {txt:q[1],ans:q[0],opts:shuf([q[0],...shuf(OSI.filter(x=>x!==q).map(x=>x[0])).slice(0,3)]),pick:null,exp:`${q[0]}: ${q[1]}`}}
+  const set=lv===1?EQ1:EQ2,k1=pick(set);return {key:k1,ans:EQ[k1][0],opts:shuf([k1,...shuf(set.filter(x=>x!==k1)).slice(0,3)]).map(x=>EQ[x][0]),pick:null,exp:`${EQ[k1][0]}: ${EQ[k1][1]}`}}
+ if(k==='quiz'){const q=pick(Q[lv]);return {q,opts:shuf(q.o),pick:null}}}
+function done(topic){const m=MG;if(!m)return;if(topic)learned.add(topic);
+ if(m.fix!==undefined){if(G.sab&&G.sab.s===m.fix)act('fix',m.fix)}else if(!m.fake)act('task',m.st.id);beep(880,.12)}
+function mgRender(){const m=MG;if(!m)return;const s=m.s,lv=m.lv;let h='';
+ const title=m.fix!==undefined?`Consertar o setor ${SECT[m.fix].n}`:TASKN[m.kind]+(m.fake?' (falsa, só para disfarçar)':'');
+ const finish=(ok,txt,topic)=>`<div class="fb ${ok?'ok':'no'}"><b>${ok?'Tarefa concluída!':'Ainda não.'}</b> ${txt}</div>${ok?B('Fechar',()=>{MG=null;closeOv()},'pri','data-focus'):B('Tentar de novo',()=>{if(m.fix!==undefined&&(!G.sab||G.sab.s!==m.fix)){MG=null;closeOv();return}m.s=genMG(m.kind,lv,m.st||{sec:m.fix},m.fix!==undefined?INC.find(i=>i.id===G.sab.i):null);mgRender()},'pri','data-focus')}`;
+ if(m.kind==='crimp'){const ord=ORD[s.std],full=s.placed.length===8;
+  h=`<h2>${title}</h2><p>${tip('Encaixe os 8 fios no conector RJ45 na ordem do padrão')} <b>T568${s.std}</b>, do pino 1 ao 8. Toque nos fios na ordem certa.</p>
+  <div class="slots">${ord.map((k,i)=>`<div class="slot">${s.placed[i]?`<i style="background:${wbg(s.placed[i])}"></i>`:''}${i+1}</div>`).join('')}</div>
+  ${full?finish(true,`Cabo crimpado no padrão T568${s.std}. Use o mesmo padrão nas duas pontas!`):`<div class="wires">${s.pool.map(k=>`<button type="button" class="wire" ${cb(el=>{const exp=ord[s.placed.length];if(k===exp){s.placed.push(k);s.pool=s.pool.filter(x=>x!==k);s.msg='';if(s.placed.length===8)done('Crimpagem: padrão T568'+s.std);mgRender()}else{s.msg=`Esse é o ${WIRES[k][0]}. No pino ${s.placed.length+1} vai outro fio.`;el.classList.remove('shake');void el.offsetWidth;el.classList.add('shake');$('#mgmsg').textContent=s.msg}})}><i style="background:${wbg(k)}"></i>${WIRES[k][0]}</button>`).join('')}</div>
+  <p id="mgmsg" style="color:var(--bad);font-weight:700;min-height:24px">${esc(s.msg)}</p>
+  ${m.hint?vera(`Ordem do T568${s.std}: ${ord.map((k,i)=>`${i+1} ${WIRES[k][0].toLowerCase()}`).join(', ')}.`):B('Dica da Vera',()=>{m.hint=true;mgRender()},'sm')}`}`}
+ if(m.kind==='patch'){const [t1,t2,top]=PAIRT[lv];const all=s.ok.length===s.ps.length;
+  h=`<h2>${t1}</h2><p>${tip(t2)} Toque num item da esquerda e depois no par dele na direita.</p><div class="pairs"><div>${s.ps.map((p,i)=>{const d=s.ok.includes(i);return `<button type="button" class="opt ${d?'done':s.sel===i?'sel':''}" ${d?'disabled':cb(()=>{s.sel=i;s.msg='';mgRender()})}>${d?`<small>${s.ok.indexOf(i)+1}</small>`:''}${p[0]}</button>`}).join('')}</div>
+  <div>${s.right.map(i=>{const d=s.ok.includes(i);return `<button type="button" class="opt ${d?'done':''}" ${d?'disabled':cb(()=>{if(s.sel===null){s.msg='Primeiro toque num item da esquerda.';mgRender();return}if(s.sel===i){s.ok.push(i);s.sel=null;s.msg='';if(s.ok.length===s.ps.length)done(top)}else{s.msg=`"${s.ps[s.sel][0]}" não combina com "${s.ps[i][1]}".`;s.sel=null}mgRender()})}>${d?`<small>${s.ok.indexOf(i)+1}</small>`:''}${s.ps[i][1]}</button>`}).join('')}</div></div>
+  <p style="color:var(--bad);font-weight:700;min-height:24px">${esc(s.msg)}</p>${all?finish(true,'Todos os pares ligados.'):m.hint?vera(s.ps.map(p=>`${p[0]} → ${p[1]}`).join(' · ')):B('Dica da Vera',()=>{m.hint=true;mgRender()},'sm')}`}
+ if(m.kind==='ip'){h=`<h2>${title}</h2><p>${tip(s.txt)}</p>${s.F.map((f,i)=>`<div class="fld"><b>${f.k}</b><div class="row">${f.ord.map(j=>[f.o[j],j]).map(([o,j])=>`<button type="button" class="opt ${s.res?(j===0&&s.sel[i]===j?'right':s.sel[i]===j&&j!==0?'wrong':''):s.sel[i]===j?'sel':''}" ${s.res?'disabled':cb(()=>{s.sel[i]=j;mgRender()})}>${o[0]}</button>`).join('')}</div></div>`).join('')}`;
+  if(s.res){const bad=s.F.map((f,i)=>s.sel[i]!==0?`<li><b>${f.k}:</b> ${f.o[s.sel[i]][1]}</li>`:'').join('');h+=bad?finish(false,`<ul style="margin:6px 0 0;padding-left:18px">${bad}</ul>`):`<pre class="term"><b>C:\\&gt; ping ${s.gw}</b>\nResposta de ${s.gw}: bytes=32 tempo=1ms TTL=255\nResposta de ${s.gw}: bytes=32 tempo=1ms TTL=255\nPacotes: Enviados = 4, Recebidos = 4, Perdidos = 0</pre>`+finish(true,'O PC respondeu ao gateway e está na rede.')}
+  else h+=`<div class="row">${B('Aplicar configuração',()=>{if(s.sel.some(x=>x===null))return;s.res=1;if(s.sel.every(x=>x===0))done(lv===3?'Sub-redes /26: IP, máscara e gateway':lv===2?'IP, máscara, gateway e DNS':'IP, máscara e gateway');mgRender()},'pri',s.sel.some(x=>x===null)?'disabled':'')}${m.hint?'':B('Dica da Vera',()=>{m.hint=true;mgRender()},'sm')}</div>${m.hint?vera(lv===3?'/26 = blocos de 64 endereços (0, 64, 128, 192). O primeiro é a rede, o último é o broadcast. O gateway é o primeiro utilizável.':'O PC precisa estar na mesma rede do roteador (mesmo começo de IP), sem repetir o IP de ninguém. O gateway é o endereço do roteador.'):''}`}
+ if(m.kind==='diag'){const I=s.I,c=s.c;h=`<h2>${title}</h2><div class="call">“${tip(I.sym)}”<br><small style="color:#6c5f7c">${c.S}, VLAN ${c.V}</small></div><h3>Testes</h3>${s.ks.slice(0,s.show).map(k=>{const t=s.out[k].split('\n');return `<pre class="term"><b>${esc(t[0])}</b>\n${esc(t.slice(1).join('\n'))}</pre>`}).join('')}
+  ${s.show<s.ks.length&&s.ans===null?B('Fazer mais um teste',()=>{s.show++;mgRender()},'sm ghost'):''}<h3 style="margin-top:12px">Qual é a solução?</h3>${s.opts.map(o=>`<button type="button" class="opt ${s.ans!==null?(o===I.op[0]?'right':o===s.ans?'wrong':''):''}" ${s.ans!==null?'disabled':cb(()=>{s.ans=o;if(o===I.op[0])done(I.t);mgRender()})}>${fill(o,c)}</button>`).join('')}
+  ${s.ans!==null?finish(s.ans===I.op[0],tip(I.e)):m.hint?vera(tip(fill(I.d,c))):B('Dica da Vera',()=>{m.hint=true;mgRender()},'sm')}`}
+ if(m.kind==='equip'){h=`<h2>${title}</h2>${s.key?`<p>Que equipamento é este?</p><div class="eq"><svg viewBox="0 0 240 92" role="img" aria-label="Equipamento misterioso">${EQ[s.key][2]()}</svg></div>`:`<p>Qual equipamento ou serviço é este?</p><div class="call">${tip(s.txt)}</div>`}
+  ${s.opts.map(o=>`<button type="button" class="opt ${s.pick!==null?(o===s.ans?'right':o===s.pick?'wrong':''):''}" ${s.pick!==null?'disabled':cb(()=>{s.pick=o;if(o===s.ans)done(lv===3?'Camadas e funções dos equipamentos':'Equipamentos de rede');mgRender()})}>${o}</button>`).join('')}
+  ${s.pick!==null?finish(s.pick===s.ans,tip(s.exp)):m.hint?vera(s.key?'Repare nos detalhes: muitas portas iguais e LEDs? Antenas? Fibra verde chegando? Tomadas na frente?':'Lembre das camadas: física (1) só repete sinal, enlace (2) usa MAC, rede (3) usa IP e rotas.'):B('Dica da Vera',()=>{m.hint=true;mgRender()},'sm')}`}
+ if(m.kind==='quiz'){const q=s.q;h=`<h2>${title}</h2><h3>${tip(q.q)}</h3>${s.opts.map(o=>`<button type="button" class="opt ${s.pick!==null?(o===q.o[0]?'right':o===s.pick?'wrong':''):''}" ${s.pick!==null?'disabled':cb(()=>{s.pick=o;if(o===q.o[0])done(q.q);mgRender()})}>${o}</button>`).join('')}
+  ${s.pick!==null?finish(s.pick===q.o[0],tip(q.e)):m.hint?vera(tip(q.d)):B('Dica da Vera',()=>{m.hint=true;mgRender()},'sm')}`}
+ ovShow(h,'mg',true)}
+
+/* ================= reunião, resultado, fim ================= */
+function pname(id){const p=G.pl[id];return p?p.n:'?'}
+function meetView(){const m=G.meet,pl=myPl(),canVote=pl&&pl.al&&m.votes[myPeer]===undefined;let sel=MEETSEL&&G.pl[MEETSEL]&&G.pl[MEETSEL].al?MEETSEL:null;
+ const why=m.why==='report'?`${esc(pname(m.by))} encontrou ${esc(pname(m.who))} desconectado(a)!`:`${esc(pname(m.by))} chamou uma reunião de emergência!`;
+ ovShow(`<h2>Reunião de emergência</h2><p>${why}</p><div class="row"><span class="timer" id="mt">--</span><span class="mute">${Object.keys(m.votes).length} de ${G.order.filter(id=>G.pl[id].al).length} votaram</span></div>
+ ${vera(G.md==='inf'?'Falem em voz alta: onde cada um estava? Quem estava perto de quem? Quem fingiu tarefa? Depois votem em quem demitir.':'Não há hacker entre vocês: combinem quem vai a cada tarefa e pulem o voto.')}
+ <div class="mg">${G.order.map(id=>{const p=G.pl[id],dead=!p.al,v=m.votes[id]!==undefined;return `<button type="button" class="mgp ${dead?'dead':''} ${sel===id?'sel':''}" ${dead||!canVote||id===myPeer?'disabled':cb(()=>{MEETSEL=id;meetView()})}><img src="${botImg(COLORS[p.c],p.h,dead)}" alt="">${esc(p.n)}${id===myPeer?' (você)':''}${v?'<span class="v">votou</span>':''}${dead?'<br><small class="mute">fora</small>':''}</button>`}).join('')}</div>
+ <div class="row" style="margin-top:14px">${canVote?B(sel?`Votar em ${esc(pname(sel))}`:'Escolha alguém',()=>{if(sel){act('vote',sel);MEETSEL=null}},'bad',sel?'':'disabled')+B('Pular voto',()=>{act('vote','skip');MEETSEL=null},'ghost'):`<span class="mute">${pl&&pl.al?'Voto enviado. Aguardando os outros…':'Fantasmas não votam.'}</span>`}</div>`,'M'+JSON.stringify(m.votes)+m.end)}
+let MEETSEL=null;
+function resView(){const r=G.res;MEETSEL=null;const o=r.out;
+ ovShow(`<h2>Resultado da votação</h2>${o?`<img src="${botImg(COLORS[G.pl[o].c],G.pl[o].h,1)}" width="96" height="96" alt=""><p class="big">${esc(pname(o))} foi demitido(a).</p><p style="font-size:20px">${G.md==='inf'?(r.h?'E era o hacker!':'E não era o hacker…'):'No modo cooperativo não há hacker.'}</p>`:'<p class="big">Ninguém foi demitido.</p><p>Empate ou a maioria pulou o voto.</p>'}
+ <ul class="plist" style="margin-top:12px">${G.order.filter(id=>r.cnt[id]).map(id=>`<li>${esc(pname(id))}: ${r.cnt[id]} voto(s)</li>`).join('')}<li>Pularam: ${r.cnt.skip||0}</li></ul><p class="mute">Voltando ao trabalho…</p>`,'R'+r.end)}
+function endView(){const w=G.win,hk=hkId(),pl=myPl(),iWin=(w.w==='h')===amH();MG=null;
+ ovShow(`<p class="mute">${esc(w.why)}</p><p class="big" style="color:${w.w==='t'?'var(--ok)':'var(--bad)'}">${w.w==='t'?'A equipe de TI venceu!':G.md==='coop'?'O vírus venceu…':'O hacker venceu!'}</p>${G.md==='inf'?`<p style="font-size:18px">${iWin?'Você ganhou!':'Você perdeu.'}</p>`:''}
+ ${hk?`<div class="row" style="margin:10px 0"><img src="${botImg(COLORS[G.pl[hk].c],G.pl[hk].h,0)}" width="72" height="72" alt=""><div><b>O hacker era ${esc(pname(hk))}</b></div></div>`:''}
+ <p>Fase alcançada: <b>${G.fase} de ${G.nf}</b> (${LVN[G.lv]})</p><h3>Tarefas de cada um</h3><ul class="plist">${G.order.filter(id=>id!==hk).map(id=>`<li><img src="${botImg(COLORS[G.pl[id].c],G.pl[id].h,!G.pl[id].al)}" width="36" height="36" alt="">${esc(pname(id))}<span style="margin-left:auto" class="mute">${G.pl[id].tot||0} tarefa(s)</span></li>`).join('')}</ul>
+ <h3 style="margin-top:14px">O que você aprendeu nesta partida</h3>${learned.size?`<ul>${[...learned].map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:'<p class="mute">Nenhuma tarefa concluída desta vez.</p>'}
+ <div class="row" style="margin-top:14px">${isHost?B(solo?'Jogar de novo':'Voltar para a sala',()=>{learned=new Set();if(solo){hostStart([myPeer])}else{G={ph:'lobby',lv:G.lv0||G.lv,tp:G.tp,n:G.n,st:Date.now()};hostPublish();closeOv();waitRoom()}},'pri'):'<span class="mute">Aguardando o anfitrião…</span>'}${B('Sair',()=>{closeOv();solo?(isHost=false,G=null,solo=false,home()):leave()},'ghost')}</div>`,'E'+G.n)}
+
+/* ================= solo ================= */
+function startSolo(){if(!(ME.n||'').trim())ME.n='Você';solo=true;isHost=true;R=null;myPeer='voce';peers=[];G={lv:pickLvSolo};learned=new Set();
+ lob(`<h2>Treino sozinho</h2><p>Escolha a fase inicial: a cada fase concluída o nível sobe. Um vírus vai sabotar setores de tempos em tempos: corra até o switch do setor para consertar.</p>${[1,2,3].map(l=>B(`Fase ${l}: ${LVN[l]}`,()=>{G={lv:l};hostStart([myPeer])},'',`style="width:100%;margin-bottom:8px"`)).join('')}${B('Voltar',()=>{solo=false;isHost=false;G=null;home()},'ghost')}`)}
+const pickLvSolo=1;
+
+/* ================= HUD e ações ================= */
+const near={};
+function computeNear(){const pl=myPl();near.st=null;near.fix=false;near.emg=false;near.body=-1;near.kill=null;near.vent=-1;if(!pl||G.ph!=='play')return;
+ for(let i=0;i<pl.tk.length;i++){if(pl.dn&(1<<i))continue;const s=ST[pl.tk[i]];if(dist(me,s)<75){near.st=s;break}}
+ if(pl.al){if(G.sab&&dist(me,SWP[G.sab.s])<85)near.fix=true;if(pl.em&&dist(me,TABLE)<115)near.emg=true;
+  G.bodies.forEach((b,i)=>{if(near.body<0&&dist(me,b)<120)near.body=i});
+  if(amH()){VENTS.forEach((v,i)=>{if(near.vent<0&&dist(me,v)<65)near.vent=i});let best=null,bd=110;for(const id of G.order){if(id===myPeer||!G.pl[id].al)continue;const p=disp[id];if(p){const d=dist(me,p);if(d<bd){bd=d;best=id}}}near.kill=best}}}
+function doUse(){if(!G||G.ph!=='play'||MG||$('#ov').classList.contains('show'))return;if(near.fix)return openFix(G.sab.s);if(near.st)return openTask(near.st);if(near.emg)return act('emg',1)}
+function doRep(){if(near.body>=0&&G.ph==='play')act('report',near.body)}
+function doKill(){if(near.kill&&hnow()>=G.kr&&G.ph==='play'){act('kill',near.kill);beep(150,.2)}}
+function doSab(){if(!amH()||G.ph!=='play'||G.sab||hnow()<G.sr)return;MG=null;ovShow(`<h2>Sabotar um setor</h2><p>O setor vai pedir socorro. Se ninguém consertar a tempo, ele cai. 3 setores caídos e você vence.</p>${SECT.map((s,i)=>B(`${s.n} (VLAN ${s.v})`,()=>{act('sab',i);closeOv()},'',`style="width:100%;margin-bottom:8px" ${G.sec[i]?'disabled':''}`)).join('')}`,'sab',true)}
+function doVent(){if(!amH()||near.vent<0||G.ph!=='play'||$('#ov').classList.contains('show'))return;const v=VENTS[(near.vent+1)%VENTS.length];me.x=v.ex;me.y=v.ey;beep(260,.08,.04);if(R)pubMe()}
+$('#aVent').addEventListener('click',doVent);$('#aUse').addEventListener('click',doUse);$('#aRep').addEventListener('click',doRep);$('#aKill').addEventListener('click',doKill);$('#aSab').addEventListener('click',doSab);
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;keys[e.key.toLowerCase()]=1;if(view!=='game')return;const k=e.key.toLowerCase();if(k==='e')doUse();if(k==='r')doRep();if(k==='q')doKill();if(k==='v')doVent();if(k==='escape'&&MG){MG=null;closeOv()}});
+addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=0});
+function updHud(force){const now=Date.now();if(!force&&now-lastHud<200)return;lastHud=now;if(!G||view!=='game')return;const pl=myPl();if(!pl)return;const hk=hkId(),h=amH();
+ const techs=G.order.filter(id=>id!==hk),tot=techs.length*TASKS,dn=techs.reduce((s,id)=>s+bits(G.pl[id].dn),0);
+ $('#progB').style.width=(tot?dn/tot*100:0)+'%';$('#progT').textContent=`Fase ${G.fase}/${G.nf} · Tarefas ${dn}/${tot} · Caídos ${G.sec.filter(x=>x===2).length}/3`;
+ const role=!pl.al?'Fantasma':h?'Hacker':'Técnico';const r=$('#role');r.textContent=role+' · nível '+LVN[G.lv];r.style.color=h?'var(--bad)':!pl.al?'var(--mute)':'var(--ok)';
+ $('#tasksT').textContent=h?'Tarefas falsas (disfarce)':'Suas tarefas';
+ $('#tasksL').innerHTML=pl.tk.map((id,i)=>`<li class="${pl.dn&(1<<i)?'d':''}">${TASKN[ST[id].t]} · ${ST[id].room}</li>`).join('')+(h?'':`<li class="mute">Emergência: ${pl.em?'1 disponível':'já usada'}</li>`);
+ const al=$('#alert');if(G.sab&&G.ph==='play'){const left=Math.max(0,Math.ceil((G.sab.d-hnow())/1000));al.style.display='block';al.textContent=`${SECT[G.sab.s].n} caindo! Vá ao switch · ${left}s`}else al.style.display='none';
+ computeNear();const use=$('#aUse');use.disabled=!(near.fix||near.st||near.emg);use.textContent=near.fix?'Consertar':near.st?'Tarefa':near.emg?'Emergência':'Usar';
+ const rep=$('#aRep');rep.hidden=!pl.al;rep.disabled=near.body<0;
+ drawCorner();const vb=$('#aVent');vb.hidden=!(h&&pl.al);if(h){vb.disabled=near.vent<0;vb.textContent=near.vent<0?'Duto':`Duto → ${VENTS[(near.vent+1)%VENTS.length].n}`}
+ const k=$('#aKill'),s=$('#aSab');k.hidden=s.hidden=!(h&&pl.al);if(h){const kc=Math.ceil((G.kr-hnow())/1000),sc=Math.ceil((G.sr-hnow())/1000);k.disabled=kc>0||!near.kill;k.textContent=kc>0?`Desconectar ${kc}s`:'Desconectar';s.disabled=sc>0||!!G.sab;s.textContent=sc>0?`Sabotar ${sc}s`:'Sabotar'}}
+
+/* ================= loop ================= */
+const cv=$('#cv'),cx=cv.getContext('2d');let DPR=1,SC=1;
+function resize(){DPR=Math.min(2,devicePixelRatio||1);cv.width=innerWidth*DPR;cv.height=innerHeight*DPR;SC=Math.max(.62,Math.min(1.5,Math.min(innerWidth,innerHeight)/560))}
+addEventListener('resize',resize);
+cv.addEventListener('pointerdown',e=>{if(view!=='game')return;joy={id:e.pointerId,x:e.clientX,y:e.clientY,dx:0,dy:0};const j=$('#joy');j.style.display='block';j.style.left=e.clientX+'px';j.style.top=e.clientY+'px';j.firstChild.style.transform='';try{cv.setPointerCapture(e.pointerId)}catch(_){}});
+cv.addEventListener('pointermove',e=>{if(!joy||e.pointerId!==joy.id)return;let dx=e.clientX-joy.x,dy=e.clientY-joy.y;const l=Math.hypot(dx,dy),mx=56;if(l>mx){dx=dx/l*mx;dy=dy/l*mx}joy.dx=dx/mx;joy.dy=dy/mx;$('#joy').firstChild.style.transform=`translate(${dx}px,${dy}px)`});
+const endJoy=e=>{if(joy&&e.pointerId===joy.id){joy=null;$('#joy').style.display='none'}};cv.addEventListener('pointerup',endJoy);cv.addEventListener('pointercancel',endJoy);
+let lt=performance.now();
+function loop(t){requestAnimationFrame(loop);const dt=Math.min(.05,(t-lt)/1000);lt=t;if(view!=='game'||!G||!inGame())return;
+ const pl=myPl(),ghost=!pl.al,canMove=G.ph==='play'&&!$('#ov').classList.contains('show')||(ghost&&OVK==='dead'&&false);
+ let vx=0,vy=0;if(canMove){if(keys.a||keys.arrowleft)vx-=1;if(keys.d||keys.arrowright)vx+=1;if(keys.w||keys.arrowup)vy-=1;if(keys.s||keys.arrowdown)vy+=1;if(joy){vx+=joy.dx;vy+=joy.dy}}
+ const l=Math.hypot(vx,vy);if(l>1){vx/=l;vy/=l}me.mv=l>.15?1:0;if(vx)me.f=vx<0?-1:1;
+ if(me.mv){const nx=me.x+vx*SPEED*dt,ny=me.y+vy*SPEED*dt;if(ghost||!hit(nx,me.y))me.x=nx;if(ghost||!hit(me.x,ny))me.y=ny;me.x=Math.max(40,Math.min(W-40,me.x));me.y=Math.max(40,Math.min(H-40,me.y))}
+ if(R&&t-lastPub>66){lastPub=t;pubMe()}
+ for(const id of G.order){if(id===myPeer)continue;const p=PM[id]&&PM[id].presence;if(!p||typeof p.x!=='number')continue;const d=disp[id]||(disp[id]={x:p.x,y:p.y});const k=Math.min(1,dt*12);d.x+=(p.x-d.x)*k;d.y+=(p.y-d.y)*k;d.f=p.f;d.m=p.m}
+ draw(t/1000);updHud()}
+function draw(tt){const c=cx,k=DPR*SC,cw=cv.width,ch=cv.height,pl=myPl(),ghost=!pl.al,h=amH(),VR=ghost?99999:h?LVP[G.lv].vr+80:LVP[G.lv].vr;
+ c.setTransform(1,0,0,1,0,0);c.fillStyle='#0d0a12';c.fillRect(0,0,cw,ch);c.setTransform(k,0,0,k,cw/2-me.x*k,ch/2-me.y*k);
+ c.drawImage(STATIC,0,0);
+ G.sec.forEach((v,i)=>{const sab=G.sab&&G.sab.s===i;if(!v&&!sab)return;const r=ROOMS.find(q=>q.s===i);c.fillStyle=v===2?'rgba(120,10,30,.5)':`rgba(255,60,90,${.12+.12*Math.sin(tt*6)})`;c.fillRect(r.x,r.y,r.w,r.h);if(v===2){c.fillStyle='rgba(255,93,115,.8)';c.font='800 22px Manrope,sans-serif';c.textAlign='center';c.fillText('FORA DO AR',r.x+r.w/2,r.y+r.h/2);c.textAlign='left'}});
+ SWP.forEach((p,i)=>{const bad=G.sec[i]===2||(G.sab&&G.sab.s===i);for(let j=0;j<3;j++){c.fillStyle=bad?(Math.sin(tt*10+j)>0?'#ff5d73':'#521824'):(Math.sin(tt*4+j*2+i)>-.3?'#4fe0b5':'#1d4a3f');c.beginPath();c.arc(p.x-10+j*10,p.y-6,2.6,0,7);c.fill()}
+  if(G.sab&&G.sab.s===i){c.strokeStyle=`rgba(255,93,115,${.5+.5*Math.sin(tt*6)})`;c.lineWidth=4;c.beginPath();c.arc(p.x,p.y,40+6*Math.sin(tt*6),0,7);c.stroke()}});
+ c.fillStyle='#ff3b55';c.beginPath();c.arc(TABLE.x,TABLE.y-6,15,0,7);c.fill();c.fillStyle='#ff8a9a';c.beginPath();c.arc(TABLE.x-4,TABLE.y-10,5,0,7);c.fill();
+ pl.tk.forEach((id,i)=>{if(pl.dn&(1<<i))return;const s=ST[id],a=.55+.45*Math.sin(tt*4);c.strokeStyle=`rgba(255,200,87,${a})`;c.lineWidth=3;c.beginPath();c.arc(s.x,s.y,48,0,7);c.stroke();c.fillStyle='#ffc857';c.font='800 24px Manrope,sans-serif';c.textAlign='center';c.fillText('!',s.x,s.y-52-4*Math.sin(tt*4));c.textAlign='left'});
+ for(const b of G.bodies){if(!ghost&&dist(me,b)>VR)continue;const p=G.pl[b.p];if(!p)continue;bot(c,b.x,b.y,COLORS[p.c],p.h,1,0,tt,0,1);c.fillStyle='#ff5d73';c.font='800 13px Manrope,sans-serif';c.textAlign='center';c.fillText('desconectado',b.x,b.y-34);c.textAlign='left'}
+ const list=[];for(const id of G.order){if(id===myPeer)continue;const p=G.pl[id];if(!p)continue;const d=disp[id];if(!d)continue;if(!p.al&&!ghost)continue;if(p.al&&!ghost&&dist(me,d)>VR)continue;list.push([d.y,()=>{bot(c,d.x,d.y,COLORS[p.c],p.h,d.f,d.m,tt,!p.al);label(c,d.x,d.y,p.n,id===near.kill)}])}
+ list.push([me.y,()=>{bot(c,me.x,me.y,COLORS[pl.c],pl.h,me.f,me.mv,tt,ghost);label(c,me.x,me.y,pl.n,false,1)}]);list.sort((a,b)=>a[0]-b[0]).forEach(x=>x[1]());
+ if(!ghost){c.setTransform(1,0,0,1,0,0);const R2=VR*k,g=c.createRadialGradient(cw/2,ch/2,R2*.55,cw/2,ch/2,R2);g.addColorStop(0,'rgba(8,5,12,0)');g.addColorStop(1,'rgba(8,5,12,.93)');c.fillStyle=g;c.fillRect(0,0,cw,ch)}
+ if(G.sab&&G.ph==='play'){c.setTransform(1,0,0,1,0,0);const p=SWP[G.sab.s],dx=p.x-me.x,dy=p.y-me.y,d=Math.hypot(dx,dy);if(d>VR*.8){const a=Math.atan2(dy,dx),rr2=Math.min(cw,ch)*.38;c.save();c.translate(cw/2+Math.cos(a)*rr2,ch/2+Math.sin(a)*rr2);c.rotate(a);c.fillStyle='#ff5d73';c.beginPath();c.moveTo(18*DPR,0);c.lineTo(-10*DPR,-12*DPR);c.lineTo(-10*DPR,12*DPR);c.closePath();c.fill();c.restore()}}}
+function label(c,x,y,n,tgt,meFlag){c.font='800 14px Manrope,sans-serif';c.textAlign='center';c.lineWidth=4;c.strokeStyle='rgba(0,0,0,.7)';c.strokeText(n,x,y-46);c.fillStyle=tgt?'#ff5d73':meFlag?'#fff':'#e8e0f4';c.fillText(n,x,y-46);c.textAlign='left'}
+setInterval(()=>{if(isHost)hostTick();else if(R&&view==='game'&&Date.now()-hostSeen>8000&&G&&G.ph!=='lobby'){G=null;home('O anfitrião saiu da sala. A partida acabou.');try{R.leave()}catch(e){}R=null}
+ if(OVK&&OVK[0]==='M'){const el=$('#mt');if(el&&G&&G.meet){const s=Math.max(0,Math.ceil((G.meet.end-hnow())/1000));el.textContent=`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`}}
+ if(OVK==='map')drawMini()},150);
+if(window.__T&&window.__T.api===undefined)window.__T.api={me,near,ST,SWP,TABLE,PAIRS,ORD,WIRES,get G(){return G},get myPeer(){return myPeer},get MG(){return MG},act};
+if(innerWidth<560)$('#tasks').open=false;
+home();requestAnimationFrame(loop);initRoom();
+}
+</script>
+</body>
+</html>
