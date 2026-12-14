@@ -830,21 +830,29 @@ let AC=null;function beep(f,d,v=.06){if(!CFG.som)return;try{AC=AC||new (window.A
 
 /* ================= sala online fora do Claude (Supabase Realtime) ================= */
 const WEB=!!(window.HI_RT&&window.HI_RT.url);
-function supaRoom(cfg){const sb=window.supabase.createClient(cfg.url,cfg.key,{realtime:{params:{eventsPerSecond:30}}});const ME0=Math.random().toString(36).slice(2,12);
- return {join:async (name,id)=>{const me=id||ME0;const ch=sb.channel('hacker-infiltrado:'+name,{config:{presence:{key:me},broadcast:{self:false}}});const st={},subs=[];let mine={},last=0,timer=null,lastTrack=0,ka=null,ok=false;
+function supaRoom(cfg){const sb=window.supabase.createClient(cfg.url,cfg.key,{realtime:{params:{eventsPerSecond:20}}});const ME0=Math.random().toString(36).slice(2,12);
+ return {join:async (name,id)=>{const me=id||ME0;const st={},subs=[];let mine={},last=0,timer=null,ka=null,ok=false,lastJ='',lastGJ='',lastFull=0,ch=null,closing=false,rt=null;
+  const gap=()=>{const now=Date.now();let n=1;for(const k in st)if(k!==me&&now-st[k].t<15000)n++;return Math.max(110,Math.round(n*(n-1)*15))};
   const snap=()=>{const now=Date.now();return Object.entries(st).filter(([k,v])=>k===me||now-v.t<15000).map(([k,v])=>Object.freeze({peer:k,by:null,isMe:k===me,sameTab:k===me,kind:'viewer',guest:false,presence:v.p,updatedAt:v.t}))};
   let pend=false;const notify=()=>{if(pend)return;pend=true;requestAnimationFrame(()=>{pend=false;const ps=snap();for(const f of subs){try{f({peers:ps,joined:[],left:[],updated:[]})}catch(e){}}})};
-  const send=force=>{if(!ok)return;const now=Date.now();if(!force&&now-last<110){if(!timer)timer=setTimeout(()=>{timer=null;send(true)},110-(now-last));return}last=now;ch.send({type:'broadcast',event:'p',payload:{k:me,p:mine}});if(now-lastTrack>4000){lastTrack=now;ch.track({p:mine}).catch(()=>{})}};
-  ch.on('broadcast',{event:'p'},({payload})=>{if(!payload||payload.k===me||typeof payload.k!=='string')return;st[payload.k]={p:payload.p||{},t:Date.now()};notify()});
-  ch.on('broadcast',{event:'hello'},()=>{setTimeout(()=>send(true),Math.random()*300)});
-  ch.on('broadcast',{event:'bye'},({payload})=>{if(payload&&payload.k){delete st[payload.k];notify()}});
-  ch.on('presence',{event:'sync'},()=>{const ps=ch.presenceState(),keys=new Set(Object.keys(ps));for(const k of Object.keys(st))if(k!==me&&!keys.has(k)&&Date.now()-st[k].t>6000)delete st[k];for(const k of keys){if(k===me||st[k])continue;const m=ps[k][ps[k].length-1];if(m&&m.p)st[k]={p:m.p,t:Date.now()}}notify()});
-  await new Promise((res,rej)=>{const to=setTimeout(()=>rej(new Error('timeout')),12000);ch.subscribe(s=>{if(s==='SUBSCRIBED'){clearTimeout(to);ok=true;ch.track({p:mine}).catch(()=>{});ch.send({type:'broadcast',event:'hello',payload:{}});res()}else if(s==='CHANNEL_ERROR'||s==='TIMED_OUT'){clearTimeout(to);rej(new Error(s))}})});
-  st[me]={p:mine,t:Date.now()};ka=setInterval(()=>send(true),2500);
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ok){lastTrack=0;send(true);try{ch.send({type:'broadcast',event:'hello',payload:{}})}catch(e){}}});
+  const send=force=>{if(!ok||!ch)return;const now=Date.now(),g=gap();if(!force&&now-last<g){if(!timer)timer=setTimeout(()=>{timer=null;send(false)},g-(now-last));return}
+   const gj=mine.G?JSON.stringify(mine.G):'',body=Object.assign({},mine);delete body.G;const j=JSON.stringify(body);const gch=gj!==lastGJ;if(!force&&!gch&&j===lastJ)return;
+   const full=force||gch||now-lastFull>3000;last=now;lastJ=j;if(full){lastGJ=gj;lastFull=now}
+   try{ch.send({type:'broadcast',event:'p',payload:{k:me,p:full?mine:body,ng:full?0:1}})}catch(e){}};
+  const wire=()=>{const c=sb.channel('hacker-infiltrado:'+name,{config:{broadcast:{self:false}}});
+   c.on('broadcast',{event:'p'},({payload})=>{if(!payload||payload.k===me||typeof payload.k!=='string')return;const np=payload.p||{};if(payload.ng&&st[payload.k]&&st[payload.k].p&&st[payload.k].p.G&&!np.G)np.G=st[payload.k].p.G;st[payload.k]={p:np,t:Date.now()};notify()});
+   c.on('broadcast',{event:'hello'},()=>{setTimeout(()=>send(true),Math.random()*400)});
+   c.on('broadcast',{event:'bye'},({payload})=>{if(payload&&payload.k){delete st[payload.k];notify()}});return c};
+  const open=()=>new Promise((res,rej)=>{const c=wire();ch=c;let done=false;const to=setTimeout(()=>{if(!done){done=true;rej(new Error('timeout'))}},12000);
+   c.subscribe(s=>{if(c!==ch)return;if(s==='SUBSCRIBED'){ok=true;lastJ='';lastGJ='';try{c.send({type:'broadcast',event:'hello',payload:{}})}catch(e){}send(true);if(!done){done=true;clearTimeout(to);res()}}
+    else if(s==='CHANNEL_ERROR'||s==='TIMED_OUT'||s==='CLOSED'){ok=false;if(!done){done=true;clearTimeout(to);rej(new Error(s));return}retry()}})});
+  const retry=()=>{if(rt||closing)return;rt=setTimeout(async()=>{rt=null;const old=ch;ch=null;try{if(old)await sb.removeChannel(old)}catch(e){}if(closing)return;try{await open()}catch(e){retry()}},1200+Math.random()*1500)};
+  await open();
+  st[me]={p:mine,t:Date.now()};ka=setInterval(()=>{if(ok)send(true);else retry()},3000);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden||closing)return;if(ok){send(true);try{ch.send({type:'broadcast',event:'hello',payload:{}})}catch(e){}}else retry()});
   return {name,presence:async patch=>{mine=Object.assign({},mine,patch);for(const k in patch)if(patch[k]===null)delete mine[k];st[me]={p:mine,t:Date.now()};notify();send(false)},
    onPeers:f=>{subs.push(f);setTimeout(()=>f({peers:snap(),joined:[],left:[],updated:[]}),0);return()=>{}},peers:snap,connected:()=>ok,
-   leave:async()=>{clearInterval(ka);ok=false;try{await ch.send({type:'broadcast',event:'bye',payload:{k:me}})}catch(e){}try{await sb.removeChannel(ch)}catch(e){}}}}}}
+   leave:async()=>{closing=true;clearInterval(ka);clearTimeout(rt);ok=false;try{await ch.send({type:'broadcast',event:'bye',payload:{k:me}})}catch(e){}try{await sb.removeChannel(ch)}catch(e){}}}}}}
 
 /* ================= lobby ================= */
 function lob(html){view='lobby';if(WL){try{WL.release()}catch(e){}WL=null}HERO_T=0;$('#cv').style.display='none';$('#hud').style.display='none';closeOv();{const m=$('#mnu');if(m){m.hidden=true;m.innerHTML=''}}const l=$('#lob');l.style.display='block';const mn=html.startsWith('<!--menu-->');l.classList.toggle('menu-on',mn);$('#mbg').style.display=mn?'block':'none';l.innerHTML=mn?html:`<div class="box">${html}</div>`;prune()}
@@ -918,7 +926,7 @@ let RESUMED=null;
 function saveSess(){if(!R||solo)return;const o=SS.get();if(!o)return;o.t=Date.now();o.x=Math.round(me.x);o.y=Math.round(me.y);o.tp=G&&G.tp;o.n=G&&G.n;if(isHost&&G)o.G=G;SS.set(o)}
 async function tryResume(){const o=SS.get();if(!o||!o.code||Date.now()-o.t>10*60000||!ROOM||R)return false;code=o.code;isHost=!!o.host;await enter(o);return true}
 function leave(){SS.clear();try{if(R)R.leave()}catch(e){}R=null;isHost=false;G=null;solo=false;home()}
-function pubMe(extra){if(!R)return;const p={v:1,n:(ME.n||'').trim().slice(0,14),c:ME.c,h:ME.h,x:Math.round(me.x),y:Math.round(me.y),f:me.f,m:me.mv?1:0,vh:VS?1:0,cam:OVK==='C'?1:0,sid:SID,acts};if(isHost){p.host=1;p.G=G}Object.assign(p,extra||{});R.presence(p).catch(()=>{})}
+function pubMe(extra){if(!R)return;const p={v:1,n:(ME.n||'').trim().slice(0,14),c:ME.c,h:ME.h,x:Math.round(me.x),y:Math.round(me.y),f:me.f,m:me.mv?1:0,vx:Math.round(me.vx||0),vy:Math.round(me.vy||0),vh:VS?1:0,cam:OVK==='C'?1:0,sid:SID,acts};if(isHost){p.host=1;p.G=G}Object.assign(p,extra||{});R.presence(p).catch(()=>{})}
 function players(){return peers.filter(p=>p.presence&&p.presence.v===1)}
 function onPeers(){PM={};for(const p of peers){PM[p.peer]=p;if(p.sameTab)myPeer=p.peer}
  if(!isHost){const hs=peers.filter(p=>p.presence&&p.presence.host&&p.presence.G).sort((a,b)=>a.peer<b.peer?-1:1)[0];if(hs){hostSeen=Date.now();const js=JSON.stringify(hs.presence.G);if(js!==LAST.raw){LAST.raw=js;G=JSON.parse(js);off=Date.now()-(G.st||Date.now());onState()}}}
@@ -1246,11 +1254,11 @@ let lt=performance.now();
 function loop(t){requestAnimationFrame(loop);const dt=Math.min(.05,(t-lt)/1000);lt=t;if(view!=='game'||!G||!inGame())return;
  const pl=myPl(),ghost=!pl.al,canMove=G.ph==='play'&&!VS&&$('#mnu').hidden&&!$('#ov').classList.contains('show')||(ghost&&OVK==='dead'&&false);
  let vx=0,vy=0;if(canMove){if(keys.a||keys.arrowleft)vx-=1;if(keys.d||keys.arrowright)vx+=1;if(keys.w||keys.arrowup)vy-=1;if(keys.s||keys.arrowdown)vy+=1;if(joy){vx+=joy.dx;vy+=joy.dy}}
- const l=Math.hypot(vx,vy);if(l>1){vx/=l;vy/=l}me.mv=l>.15?1:0;if(vx)me.f=vx<0?-1:1;
+ const l=Math.hypot(vx,vy);if(l>1){vx/=l;vy/=l}me.mv=l>.15?1:0;me.vx=me.mv?Math.round(vx*SPEED/10)*10:0;me.vy=me.mv?Math.round(vy*SPEED/10)*10:0;if(vx)me.f=vx<0?-1:1;
  if(me.mv){const nx=me.x+vx*SPEED*dt,ny=me.y+vy*SPEED*dt,fr=ghost||hit(me.x,me.y);if(fr||!hit(nx,me.y))me.x=nx;if(fr||!hit(me.x,ny))me.y=ny;me.x=Math.max(40,Math.min(W-40,me.x));me.y=Math.max(40,Math.min(H-40,me.y))}
  if(R&&t-lastPub>66){lastPub=t;pubMe()}
  if(solo&&isHost)botsStep(dt);
- for(const id of G.order){if(id===myPeer)continue;const p=PM[id]&&PM[id].presence;if(!p||typeof p.x!=='number')continue;const d=disp[id]||(disp[id]={x:p.x,y:p.y});const k=Math.min(1,dt*12);d.x+=(p.x-d.x)*k;d.y+=(p.y-d.y)*k;d.f=p.f;d.m=p.m}
+ for(const id of G.order){if(id===myPeer)continue;const p=PM[id]&&PM[id].presence;if(!p||typeof p.x!=='number')continue;const d=disp[id]||(disp[id]={x:p.x,y:p.y});const k=Math.min(1,dt*12),age=Math.min(.3,Math.max(0,(Date.now()-(PM[id].updatedAt||Date.now()))/1000)),tx=p.x+(p.m?(p.vx||0)*age:0),ty=p.y+(p.m?(p.vy||0)*age:0);d.x+=(tx-d.x)*k;d.y+=(ty-d.y)*k;d.f=p.f;d.m=p.m}
  draw(t/1000);if(OVK==='C'&&(++camFr%2===0))drawCams(t/1000);updHud()}
 /* ================= linha de visão ================= */
 const OCC=WALLS.filter(w=>w[0]!==1145);
@@ -1318,7 +1326,7 @@ setInterval(()=>{if(isHost)hostTick();else if(R&&view==='game'&&Date.now()-hostS
  if(OVK&&OVK[0]==='M'){const el=$('#mt');if(el&&G&&G.meet){const s=Math.max(0,Math.ceil((G.meet.end-hnow())/1000));el.textContent=`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`}}
  if(OVK==='map')drawMini();
  if(VS){if(!G||G.ph!=='play'){VS=null;ventUI()}else{const r=Math.ceil((VS.end-Date.now())/1000);if(r<=0)ventExit();else{const e=$('#vt');if(e)e.textContent=r}}}
- {const n=$('#net');if(n){const lost=view==='game'&&R&&(!navigator.onLine||(!isHost&&Date.now()-hostSeen>5000));n.hidden=!lost;if(lost)n.textContent=!navigator.onLine?'Sem internet. Assim que voltar, você continua de onde parou.':'Conexão com o anfitrião instável. Reconectando…'}}
+ {const n=$('#net');if(n){const off=R&&R.connected&&!R.connected(),lost=view==='game'&&R&&!solo&&(!navigator.onLine||off||(!isHost&&Date.now()-hostSeen>5000));n.hidden=!lost;if(lost)n.textContent=!navigator.onLine?'Sem internet. Assim que voltar, você continua de onde parou.':off?'Conexão com o servidor caiu. Reconectando…':'Conexão com o anfitrião instável. Reconectando…'}}
  if(R&&!solo&&Date.now()-(window.__ss||0)>1500){window.__ss=Date.now();saveSess()}},150);
 if(window.__T&&window.__T.api===undefined)window.__T.api={openTask,hit,CAMPC,seenId:id=>!!disp[id]&&seen(disp[id]),dispOf:id=>disp[id],get CFG(){return CFG},get view(){return view},me,near,ST,SWP,TABLE,PAIRS,ORD,WIRES,get G(){return G},get myPeer(){return myPeer},get MG(){return MG},act};
 if(innerWidth<560)$('#tasks').open=false;
