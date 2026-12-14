@@ -39,7 +39,10 @@ p.bad{color:var(--bad);font-weight:700}
 .chat .me b{color:#7cff6b}
 .chatin{display:grid;grid-template-columns:1fr auto;gap:8px;margin:0 0 12px}.chatin .tx{min-height:48px;font-size:17px}
 #ventbox{position:absolute;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:6;width:min(520px,92vw);background:var(--p2);border:3px solid var(--line);box-shadow:6px 6px 0 rgba(0,0,0,.45);padding:12px 14px;pointer-events:auto}
-#ventbox[hidden]{display:none}#ventbox p{margin:0 0 10px;font-size:17px}#ventbox .row{display:flex;gap:10px;flex-wrap:wrap}#ventbox .btn{flex:1 1 170px}
+#ventbox[hidden]{display:none}#ventbox p{margin:0 0 10px;font-size:17px}#ventbox .vlbl{margin:0 0 6px;font-weight:700}
+#ventbox .vgo{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}#ventbox .vgo .btn{width:100%;padding:10px 6px}#ventbox .vout{width:100%}
+.kbd{display:inline-block;min-width:1.4em;padding:0 4px;margin-right:4px;border:2px solid currentColor;border-radius:4px;font-size:.8em;line-height:1.3}
+@media(max-width:600px){#ventbox{top:calc(195px + env(safe-area-inset-top));bottom:auto;padding:10px}#ventbox p{font-size:15px;margin-bottom:6px}#ventbox .vx,#ventbox .vlbl,.kbd{display:none}#ventbox .vgo{gap:6px;margin-bottom:6px}#ventbox .vgo .btn{font-size:14px;min-height:44px;padding:6px 4px}#ventbox .vout{min-height:44px}}
 .chat{background:var(--crt);color:#b8f5ae;border:3px solid var(--line);padding:8px 12px;margin:10px 0;max-height:150px;overflow-y:auto;font:20px/1.25 'VT323',monospace}.chat p{margin:3px 0}.chat b{color:#ffe98a}
 .dgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.dgrid .btn{width:100%}
 .leds{background:#0e1a10;border:3px solid var(--line);padding:10px;margin:10px 0}
@@ -629,7 +632,9 @@ const doorShut=i=>!!(G&&G.dr&&G.dr[i]>hnow());
 const WALLC=WALLS.map(w=>w[0]===1145?w:[w[0],w[1],w[2],w[3]+WEXT]);
 const TABLE={x:1200,y:550};
 const CAMPC={x:790,y:965};
-const VENTS=[{x:115,y:365,ex:175,ey:325,n:'Recepção'},{x:2285,y:345,ex:2225,ey:315,n:'Copa'},{x:2285,y:985,ex:2225,ey:955,n:'Data Center'},{x:115,y:985,ex:175,ey:955,n:'Marketing'}];
+const VENTS=[{x:115,y:365,ex:175,ey:325,n:'Recepção',g:0},{x:2285,y:345,ex:2225,ey:315,n:'Copa',g:1},{x:2285,y:985,ex:2225,ey:955,n:'Data Center',g:0},{x:115,y:985,ex:175,ey:955,n:'Marketing',g:1},
+ {x:695,y:365,ex:755,ey:325,n:'Financeiro',g:0},{x:1295,y:365,ex:1355,ey:325,n:'RH',g:1},{x:900,y:985,ex:900,ey:940,n:'TI',g:1},{x:1295,y:985,ex:1355,ey:955,n:'Diretoria',g:0}];
+const ventDest=i=>VENTS.map((v,j)=>j).filter(j=>j!==i&&VENTS[j].g===VENTS[i].g);
 const ST=[{x:170,y:170,t:'ip',r:0},{x:440,y:300,t:'quiz',r:0},{x:770,y:170,t:'crimp',r:1},{x:1040,y:300,t:'diag',r:1},{x:1370,y:170,t:'equip',r:2},{x:1640,y:300,t:'ip',r:2},
  {x:1990,y:300,t:'equip',r:3},{x:2250,y:170,t:'quiz',r:3},
  {x:170,y:810,t:'patch',r:4},{x:440,y:950,t:'crimp',r:4},{x:770,y:800,t:'patch',r:5},{x:1040,y:950,t:'equip',r:5},{x:1370,y:810,t:'quiz',r:6},{x:1640,y:950,t:'diag',r:6},
@@ -1203,14 +1208,14 @@ function doRep(){if(near.body>=0&&G.ph==='play')act('report',near.body)}
 function doKill(){if(!VS&&near.kill&&hnow()>=G.kr&&G.ph==='play'){act('kill',near.kill);beep(150,.2)}}
 function doDoor(){if(!amH()||G.ph!=='play'||hnow()<(G.dk||0)||MG||$('#ov').classList.contains('show'))return;ovShow(`<h2>Trancar uma porta</h2><p>A porta da sala escolhida fica trancada por ${DOOR_T/1000} segundos: ninguém entra nem sai, e ninguém enxerga através dela. Use para prender um técnico ou atrasar quem vem consertar.</p><div class="dgrid">${ROOMS.map((r,i)=>B(r.n,()=>{act('door',i);closeOv();beep(200,.1)})).join('')}</div>`,'D',true)}
 function doSab(){if(!amH()||G.ph!=='play'||G.sab||hnow()<G.sr)return;MG=null;ovShow(`<h2>Sabotar um setor</h2><p>O setor vai pedir socorro. Se ninguém consertar a tempo, ele cai. 3 setores caídos e você vence.</p>${SECT.map((s,i)=>B(`${s.n} (VLAN ${s.v})`,()=>{act('sab',i);closeOv()},'',`style="width:100%;margin-bottom:8px" ${G.sec[i]?'disabled':''}`)).join('')}`,'sab',true)}
-let VS=null,VCD=0;const VENT_T=10000;
-function ventUI(){const el=$('#ventbox');if(!el)return;if(!VS){el.hidden=true;el.innerHTML='';return}const o=VENTS[(VS.i+2)%VENTS.length];el.hidden=false;el.innerHTML=`<p><b>Você está no duto ${PREP[VENTS[VS.i].n]||VENTS[VS.i].n}.</b> Ninguém te vê aqui dentro. Saída automática em <b id="vt">${Math.ceil((VS.end-Date.now())/1000)}</b> s.</p><div class="row">${B('Sair aqui',ventExit,'pri')}${B('Ir para o duto '+(PREP[o.n]||o.n),ventGo)}</div>`;prune()}
+let VS=null,VCD=0;const VENT_T=12000;
+function ventUI(){const el=$('#ventbox');if(!el)return;if(!VS){el.hidden=true;el.innerHTML='';return}const ds=ventDest(VS.i);el.hidden=false;el.innerHTML=`<p><b>Você está no duto ${PREP[VENTS[VS.i].n]||VENTS[VS.i].n}.</b> Ninguém te vê aqui dentro. Saída automática em <b id="vt">${Math.ceil((VS.end-Date.now())/1000)}</b> s.<span class="vx"> Daqui você também pode sabotar e trancar portas.</span></p><p class="vlbl">Ir pelo duto até:</p><div class="vgo">${ds.map((j,k)=>B(`<span class="kbd">${k+1}</span> ${VENTS[j].n}`,()=>ventGo(j))).join('')}</div>${B('Sair aqui <span class="kbd">V</span>',ventExit,'pri vout')}`;prune()}
 function ventEnter(){if(!amH()||near.vent<0||G.ph!=='play'||$('#ov').classList.contains('show')||Date.now()<VCD)return;const v=VENTS[near.vent];botsOnVent({x:me.x,y:me.y});VS={i:near.vent,end:Date.now()+VENT_T};me.x=v.x;me.y=v.y;me.mv=0;beep(260,.08,.04);if(R)pubMe();ventUI()}
-function ventGo(){if(!VS)return;const j=(VS.i+2)%VENTS.length,v=VENTS[j];VS={i:j,end:Date.now()+VENT_T};me.x=v.x;me.y=v.y;beep(320,.06,.04);if(R)pubMe();ventUI()}
+function ventGo(j){if(!VS||!ventDest(VS.i).includes(j))return;const v=VENTS[j];VS={i:j,end:Date.now()+VENT_T};me.x=v.x;me.y=v.y;beep(320,.06,.04);if(R)pubMe();ventUI()}
 function ventExit(){if(!VS)return;const v=VENTS[VS.i];VS=null;me.x=v.ex;me.y=v.ey;VCD=Date.now()+3000;if(G&&G.ph==='play')botsOnVent({x:me.x,y:me.y});beep(220,.08,.04);if(R)pubMe();ventUI()}
 function doVent(){if(VS)ventExit();else ventEnter()}
 $('#aVent').addEventListener('click',doVent);$('#aUse').addEventListener('click',doUse);$('#aRep').addEventListener('click',doRep);$('#aKill').addEventListener('click',doKill);$('#aSab').addEventListener('click',doSab);$('#aDoor').addEventListener('click',doDoor);
-addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(view==='game'&&!$('#mnu').hidden){if(e.key==='Escape')closeMenu();return}keys[e.key.toLowerCase()]=1;if(view!=='game')return;const k=e.key.toLowerCase();if(k==='escape'&&!MG&&!$('#ov').classList.contains('show')){openMenu();return}if(k==='e')doUse();if(k==='r')doRep();if(k==='q')doKill();if(k==='v')doVent();if(k==='f')doDoor();if(k==='escape'&&MG){MG=null;closeOv()}});
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(view==='game'&&!$('#mnu').hidden){if(e.key==='Escape')closeMenu();return}keys[e.key.toLowerCase()]=1;if(view!=='game')return;const k=e.key.toLowerCase();if(k==='escape'&&!MG&&!$('#ov').classList.contains('show')){openMenu();return}if(k==='e')doUse();if(k==='r')doRep();if(k==='q')doKill();if(k==='v')doVent();if(k==='f')doDoor();if(VS&&'123'.includes(k)){const j=ventDest(VS.i)[+k-1];if(j!==undefined)ventGo(j)}if(k==='escape'&&MG){MG=null;closeOv()}});
 addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=0});
 function updHud(force){const now=Date.now();if(!force&&now-lastHud<200)return;lastHud=now;if(!G||view!=='game')return;const pl=myPl();if(!pl)return;const hk=hkId(),h=amH();
  const techs=G.order.filter(id=>id!==hk),tot=techs.length*TASKS,dn=techs.reduce((s,id)=>s+bits(G.pl[id].dn),0);
