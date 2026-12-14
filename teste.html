@@ -36,6 +36,10 @@ p{margin:0 0 .7em}.mute{color:var(--mute)}
 .camb span{position:absolute;left:4px;bottom:4px;font:700 12px/1 'Pixelify Sans',sans-serif;color:#f2ecda;background:rgba(0,0,0,.65);padding:3px 5px}
 .camz{border:3px solid var(--line);background:#000;margin:10px 0}
 p.bad{color:var(--bad);font-weight:700}
+.chat .me b{color:#7cff6b}
+.chatin{display:grid;grid-template-columns:1fr auto;gap:8px;margin:0 0 12px}.chatin .tx{min-height:48px;font-size:17px}
+#ventbox{position:absolute;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:6;width:min(520px,92vw);background:var(--p2);border:3px solid var(--line);box-shadow:6px 6px 0 rgba(0,0,0,.45);padding:12px 14px;pointer-events:auto}
+#ventbox[hidden]{display:none}#ventbox p{margin:0 0 10px;font-size:17px}#ventbox .row{display:flex;gap:10px;flex-wrap:wrap}#ventbox .btn{flex:1 1 170px}
 .chat{background:var(--crt);color:#b8f5ae;border:3px solid var(--line);padding:8px 12px;margin:10px 0;max-height:150px;overflow-y:auto;font:20px/1.25 'VT323',monospace}.chat p{margin:3px 0}.chat b{color:#ffe98a}
 .dgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.dgrid .btn{width:100%}
 .leds{background:#0e1a10;border:3px solid var(--line);padding:10px;margin:10px 0}
@@ -144,6 +148,7 @@ input.tx{width:100%;min-height:52px;border-radius:12px;border:1px solid var(--li
   <canvas id="mini" width="420" height="194" aria-label="Minimapa: toque para ampliar"></canvas>
   <div id="alert"></div>
   <div id="net" role="status" hidden></div>
+  <div id="ventbox" role="status" hidden></div>
   <div id="hint">Ande com WASD ou setas · E usar · R reportar · Q desconectar · V duto · F trancar porta</div>
   <div id="acts">
     <button class="ab use" id="aUse" type="button" disabled>Usar</button>
@@ -904,7 +909,7 @@ let RESUMED=null;
 function saveSess(){if(!R||solo)return;const o=SS.get();if(!o)return;o.t=Date.now();o.x=Math.round(me.x);o.y=Math.round(me.y);o.tp=G&&G.tp;o.n=G&&G.n;if(isHost&&G)o.G=G;SS.set(o)}
 async function tryResume(){const o=SS.get();if(!o||!o.code||Date.now()-o.t>10*60000||!ROOM||R)return false;code=o.code;isHost=!!o.host;await enter(o);return true}
 function leave(){SS.clear();try{if(R)R.leave()}catch(e){}R=null;isHost=false;G=null;solo=false;home()}
-function pubMe(extra){if(!R)return;const p={v:1,n:(ME.n||'').trim().slice(0,14),c:ME.c,h:ME.h,x:Math.round(me.x),y:Math.round(me.y),f:me.f,m:me.mv?1:0,cam:OVK==='C'?1:0,sid:SID,acts};if(isHost){p.host=1;p.G=G}Object.assign(p,extra||{});R.presence(p).catch(()=>{})}
+function pubMe(extra){if(!R)return;const p={v:1,n:(ME.n||'').trim().slice(0,14),c:ME.c,h:ME.h,x:Math.round(me.x),y:Math.round(me.y),f:me.f,m:me.mv?1:0,vh:VS?1:0,cam:OVK==='C'?1:0,sid:SID,acts};if(isHost){p.host=1;p.G=G}Object.assign(p,extra||{});R.presence(p).catch(()=>{})}
 function players(){return peers.filter(p=>p.presence&&p.presence.v===1)}
 function onPeers(){PM={};for(const p of peers){PM[p.peer]=p;if(p.sameTab)myPeer=p.peer}
  if(!isHost){const hs=peers.filter(p=>p.presence&&p.presence.host&&p.presence.G).sort((a,b)=>a.peer<b.peer?-1:1)[0];if(hs){hostSeen=Date.now();const js=JSON.stringify(hs.presence.G);if(js!==LAST.raw){LAST.raw=js;G=JSON.parse(js);off=Date.now()-(G.st||Date.now());onState()}}}
@@ -957,6 +962,7 @@ function hostAct(id,a){const pl=G&&G.pl&&G.pl[id];if(!pl)return false;const now=
   if(t==='sab'){if(id!==hk||!pl.al||now<G.sr||G.sab||G.sec[v]!==0)return false;startSab(v);G.sr=now+LVP[G.lv].kcd+10000;return true}
   if(t==='report'||t==='emg'){if(!pl.al)return false;if(t==='emg'){if(!pl.em)return false;pl.em=0}else{const b=G.bodies[v];const p=posOf(id);if(!b||!p||dist(p,b)>230)return false}
    G.ph='meet';G.dr=[0,0,0,0,0,0,0,0];G.meet={by:id,why:t,who:t==='report'?G.bodies[v].p:null,end:now+LVP[G.lv].meet,votes:{}};if(solo&&G.order.some(isBot))G.meet.chat=botChat(id,G.meet.who);if(G.sab)G.sab.rem=Math.max(15000,G.sab.d-now);return true}}
+ if(G.ph==='meet'&&t==='chat'){if(!pl.al)return false;const tx=String(v||'').replace(/\s+/g,' ').trim().slice(0,120);if(!tx||now-(pl.lc||0)<1200)return false;pl.lc=now;G.meet.chat=(G.meet.chat||[]).concat([{id,t:tx}]).slice(-40);if(solo&&G.order.some(isBot))botsHear(id,tx);return true}
  if(G.ph==='meet'&&t==='vote'){if(!pl.al||G.meet.votes[id]!==undefined)return false;if(v!=='skip'&&!(G.pl[v]&&G.pl[v].al))return false;G.meet.votes[id]=v;return true}
  return false}
 function resolveMeet(){const cnt={skip:0};for(const v of Object.values(G.meet.votes))cnt[v]=(cnt[v]||0)+1;
@@ -985,7 +991,7 @@ function onState(){if(!G)return;
  const pl=myPl();if(LAST.al===1&&pl.al===0&&G.ph==='play'&&LAST.n===G.n){MG=null;ovShow(`<h2>Você foi desconectado!</h2><p>O hacker tirou o seu cabo. Agora você é um <b>fantasma</b>: atravessa paredes e ainda pode fazer suas tarefas para ajudar a equipe. Você não vota nem reporta.</p>${B('Continuar como fantasma',closeOv,'pri')}`,'dead');beep(180,.4)}
  LAST.al=pl.al;LAST.n=G.n;
  if(G.sab&&(!LAST.sab||LAST.sab.s!==G.sab.s||LAST.sab.d!==G.sab.d)&&G.ph==='play')beep(620,.15);LAST.sab=G.sab;
- if(G.ph==='meet'){const k='M'+JSON.stringify(G.meet.votes)+G.meet.end;if(OVK!==k){if(MG)MG=null;if(OVK.slice(0,1)!=='M')beep(440,.25);meetView();OVK=k}}
+ if(G.ph==='meet'){const k='M'+JSON.stringify(G.meet.votes)+G.meet.end;if(OVK!==k){if(MG)MG=null;if(OVK.slice(0,1)!=='M')beep(440,.25);meetView();OVK=k}else updChat()}
  else if(G.ph==='res'){const k='R'+G.res.end;if(OVK!==k){resView();OVK=k}}
  else if(G.ph==='end'){const k='E'+G.n;if(OVK!==k){endView();OVK=k}}
  else if(OVK&&'MRE'.includes(OVK[0])){closeOv()}
@@ -1101,10 +1107,15 @@ function pixelEq(){const sv=document.querySelector('#ov .eq svg');if(!sv)return;
 function pname(id){const p=G.pl[id];return p?p.n:'?'}
 function meetView(){const m=G.meet,pl=myPl(),canVote=pl&&pl.al&&m.votes[myPeer]===undefined;let sel=MEETSEL&&G.pl[MEETSEL]&&G.pl[MEETSEL].al?MEETSEL:null;
  const why=m.why==='report'?`${esc(pname(m.by))} encontrou ${esc(pname(m.who))} desconectado(a)!`:`${esc(pname(m.by))} chamou uma reunião de emergência!`;
- ovShow(`<h2>Reunião de emergência</h2><p>${why}</p>${m.chat&&m.chat.length?`<div class="chat" aria-label="O que cada um disse">${m.chat.map(c=>`<p><b>${esc(pname(c.id))}:</b> ${esc(c.t)}</p>`).join('')}</div>`:''}<div class="row"><span class="timer" id="mt">--</span><span class="mute">${Object.keys(m.votes).length} de ${G.order.filter(id=>G.pl[id].al).length} votaram</span></div>
+ const oldI=$('#mci'),keepV=oldI?oldI.value:'',keepF=!!oldI&&document.activeElement===oldI;
+ ovShow(`<h2>Reunião de emergência</h2><p>${why}</p><div class="chat" id="mchat" aria-label="Conversa da reunião" aria-live="polite" data-n="${(m.chat||[]).length}">${chatLines(m.chat)}</div>${pl&&pl.al?`<form class="chatin" onsubmit="return false"><label class="sr" for="mci">Mensagem</label><input id="mci" class="tx" maxlength="120" autocomplete="off" placeholder="Escreva para o grupo: onde você estava, quem viu…">${B('Enviar',sendChat,'pri')}</form>`:'<p class="mute">Fantasmas só leem a conversa.</p>'}<div class="row"><span class="timer" id="mt">--</span><span class="mute">${Object.keys(m.votes).length} de ${G.order.filter(id=>G.pl[id].al).length} votaram</span></div>
  ${vera(G.md==='inf'?'Falem em voz alta: onde cada um estava? Quem estava perto de quem? Quem fingiu tarefa? Depois votem em quem demitir.':'Não há hacker entre vocês: combinem quem vai a cada tarefa e pulem o voto.')}
  <div class="mg">${G.order.map(id=>{const p=G.pl[id],dead=!p.al,v=m.votes[id]!==undefined;return `<button type="button" class="mgp ${dead?'dead':''} ${sel===id?'sel':''}" ${dead||!canVote||id===myPeer?'disabled':cb(()=>{MEETSEL=id;meetView()})}><img src="${botImg(COLORS[p.c],p.h,dead)}" alt="">${esc(p.n)}${id===myPeer?' (você)':''}${v?'<span class="v">votou</span>':''}${dead?'<br><small class="mute">fora</small>':''}</button>`}).join('')}</div>
- <div class="row" style="margin-top:14px">${canVote?B(sel?`Votar em ${esc(pname(sel))}`:'Escolha alguém',()=>{if(sel){act('vote',sel);MEETSEL=null}},'bad',sel?'':'disabled')+B('Pular voto',()=>{act('vote','skip');MEETSEL=null},'ghost'):`<span class="mute">${pl&&pl.al?'Voto enviado. Aguardando os outros…':'Fantasmas não votam.'}</span>`}</div>`,'M'+JSON.stringify(m.votes)+m.end)}
+ <div class="row" style="margin-top:14px">${canVote?B(sel?`Votar em ${esc(pname(sel))}`:'Escolha alguém',()=>{if(sel){act('vote',sel);MEETSEL=null}},'bad',sel?'':'disabled')+B('Pular voto',()=>{act('vote','skip');MEETSEL=null},'ghost'):`<span class="mute">${pl&&pl.al?'Voto enviado. Aguardando os outros…':'Fantasmas não votam.'}</span>`}</div>`,'M'+JSON.stringify(m.votes)+m.end);
+ {const ni=$('#mci');if(ni){ni.value=keepV;ni.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();sendChat()}});if(keepF)ni.focus({preventScroll:true})}const mc=$('#mchat');if(mc)mc.scrollTop=mc.scrollHeight}}
+function chatLines(ch){return (ch||[]).length?ch.map(c=>`<p${c.id===myPeer?' class="me"':''}><b>${esc(pname(c.id))}:</b> ${esc(c.t)}</p>`).join(''):'<p class="mute">Ninguém falou ainda. Conte onde você estava.</p>'}
+function sendChat(){const i=$('#mci');if(!i)return;const v=i.value.trim();if(!v)return;act('chat',v);i.value='';i.focus({preventScroll:true})}
+function updChat(){const mc=$('#mchat');if(!mc||!G||!G.meet)return;const n=(G.meet.chat||[]).length;if(+mc.dataset.n===n)return;const atEnd=mc.scrollHeight-mc.scrollTop-mc.clientHeight<30;mc.innerHTML=chatLines(G.meet.chat);mc.dataset.n=n;if(atEnd||n)mc.scrollTop=mc.scrollHeight;beep(700,.03,.03)}
 let MEETSEL=null;
 function resView(){const r=G.res;MEETSEL=null;const o=r.out;
  ovShow(`<h2>Resultado da votação</h2>${o?`<img src="${botImg(COLORS[G.pl[o].c],G.pl[o].h,1)}" width="96" height="96" alt=""><p class="big">${esc(pname(o))} foi demitido(a).</p><p style="font-size:20px">${G.md==='inf'?(r.h?'E era o hacker!':'E não era o hacker…'):'No modo cooperativo não há hacker.'}</p>`:'<p class="big">Ninguém foi demitido.</p><p>Empate ou a maioria pulou o voto.</p>'}
@@ -1139,6 +1150,12 @@ function botUpd(id,b){const d=disp[id]||(disp[id]={});d.x=b.x;d.y=b.y;d.f=b.f;d.
 function botSees(id){const b=BS[id];return b&&G.pl[id].al}
 function botsOnKill(victim){const hk=hkId(),hp=posOf(hk);if(!hp)return;for(const id of G.order){if(!isBot(id)||!G.pl[id].al||id===victim)continue;const b=BS[id];if(seesFrom(b,hp,LVP[G.lv].vr)){b.sus[hk]=3;b.wit={s:hk,v:victim,room:roomAt(hp.x,hp.y)}}}}
 function botsOnVent(a){if(!solo||!G||!G.order.some(isBot))return;for(const id of G.order){if(!isBot(id)||!G.pl[id].al)continue;const b=BS[id];if(seesFrom(b,a,LVP[G.lv].vr)){b.sus[myPeer]=Math.max(b.sus[myPeer]||0,2);if(!b.wit)b.wit={s:myPeer,vent:1,room:roomAt(a.x,a.y)}}}}
+function botsHear(by,tx){const low=tx.toLowerCase(),named=G.order.filter(id=>isBot(id)&&G.pl[id].al&&low.includes(G.pl[id].n.toLowerCase()));const resp=named.length?named:(Math.random()<.45?[pick(G.order.filter(id=>isBot(id)&&G.pl[id].al))]:[]);
+ resp.filter(Boolean).slice(0,2).forEach((id,k)=>setTimeout(()=>{if(!G||G.ph!=='meet'||!G.pl[id].al)return;const b=BS[id];let t;
+  if(b.wit&&G.pl[b.wit.s]&&G.pl[b.wit.s].al)t=b.wit.s===by?`Para de tentar mudar de assunto, ${pname(by)}. Eu te vi!`:`Eu vi ${pname(b.wit.s)}, votem nele(a)!`;
+  else if(named.includes(id))t=pick([`Não fui eu! Eu estava ${PREP[b.room]}.`,`Como assim? Eu estava ${PREP[b.room]} fazendo tarefa.`,`Não tenho nada a ver com isso.`]);
+  else t=pick(['Não sei não… ninguém viu nada?','Concordo, mas sem prova é difícil.','Vou pular o voto, não vi nada.','Quem estava perto do corpo?']);
+  G.meet.chat=(G.meet.chat||[]).concat([{id,t}]).slice(-40);hostPublish();onState()},1300+k*1400+Math.random()*900))}
 function botVote(id){const b=BS[id],al=G.order.filter(x=>G.pl[x].al&&x!==id);let best=null,bs=1;for(const k of Object.keys(b.sus))if(al.includes(k)&&b.sus[k]>bs){bs=b.sus[k];best=k}if(best)return best;
  for(const o of G.order){if(!isBot(o)||o===id||!G.pl[o].al)continue;const w=BS[o].wit;if(w&&al.includes(w.s)&&Math.random()<(BS[o].sus[w.s]>=3?.85:.5))return w.s}
  return Math.random()<.68?'skip':pick(al)}
@@ -1183,10 +1200,15 @@ function computeNear(){const pl=myPl();near.st=null;near.fix=false;near.emg=fals
   if(amH()){VENTS.forEach((v,i)=>{if(near.vent<0&&dist(me,v)<65)near.vent=i});let best=null,bd=110;for(const id of G.order){if(id===myPeer||!G.pl[id].al)continue;const p=disp[id];if(p){const d=dist(me,p);if(d<bd&&seen(p)){bd=d;best=id}}}near.kill=best}}}
 function doUse(){if(!G||G.ph!=='play'||MG||$('#ov').classList.contains('show'))return;if(near.fix)return openFix(G.sab.s);if(near.st)return openTask(near.st);if(near.emg)return act('emg',1);if(near.cam)return openCams()}
 function doRep(){if(near.body>=0&&G.ph==='play')act('report',near.body)}
-function doKill(){if(near.kill&&hnow()>=G.kr&&G.ph==='play'){act('kill',near.kill);beep(150,.2)}}
+function doKill(){if(!VS&&near.kill&&hnow()>=G.kr&&G.ph==='play'){act('kill',near.kill);beep(150,.2)}}
 function doDoor(){if(!amH()||G.ph!=='play'||hnow()<(G.dk||0)||MG||$('#ov').classList.contains('show'))return;ovShow(`<h2>Trancar uma porta</h2><p>A porta da sala escolhida fica trancada por ${DOOR_T/1000} segundos: ninguém entra nem sai, e ninguém enxerga através dela. Use para prender um técnico ou atrasar quem vem consertar.</p><div class="dgrid">${ROOMS.map((r,i)=>B(r.n,()=>{act('door',i);closeOv();beep(200,.1)})).join('')}</div>`,'D',true)}
 function doSab(){if(!amH()||G.ph!=='play'||G.sab||hnow()<G.sr)return;MG=null;ovShow(`<h2>Sabotar um setor</h2><p>O setor vai pedir socorro. Se ninguém consertar a tempo, ele cai. 3 setores caídos e você vence.</p>${SECT.map((s,i)=>B(`${s.n} (VLAN ${s.v})`,()=>{act('sab',i);closeOv()},'',`style="width:100%;margin-bottom:8px" ${G.sec[i]?'disabled':''}`)).join('')}`,'sab',true)}
-function doVent(){if(!amH()||near.vent<0||G.ph!=='play'||$('#ov').classList.contains('show'))return;const v=VENTS[(near.vent+2)%VENTS.length];botsOnVent({x:me.x,y:me.y});me.x=v.ex;me.y=v.ey;botsOnVent({x:me.x,y:me.y});beep(260,.08,.04);if(R)pubMe()}
+let VS=null,VCD=0;const VENT_T=10000;
+function ventUI(){const el=$('#ventbox');if(!el)return;if(!VS){el.hidden=true;el.innerHTML='';return}const o=VENTS[(VS.i+2)%VENTS.length];el.hidden=false;el.innerHTML=`<p><b>Você está no duto ${PREP[VENTS[VS.i].n]||VENTS[VS.i].n}.</b> Ninguém te vê aqui dentro. Saída automática em <b id="vt">${Math.ceil((VS.end-Date.now())/1000)}</b> s.</p><div class="row">${B('Sair aqui',ventExit,'pri')}${B('Ir para o duto '+(PREP[o.n]||o.n),ventGo)}</div>`;prune()}
+function ventEnter(){if(!amH()||near.vent<0||G.ph!=='play'||$('#ov').classList.contains('show')||Date.now()<VCD)return;const v=VENTS[near.vent];botsOnVent({x:me.x,y:me.y});VS={i:near.vent,end:Date.now()+VENT_T};me.x=v.x;me.y=v.y;me.mv=0;beep(260,.08,.04);if(R)pubMe();ventUI()}
+function ventGo(){if(!VS)return;const j=(VS.i+2)%VENTS.length,v=VENTS[j];VS={i:j,end:Date.now()+VENT_T};me.x=v.x;me.y=v.y;beep(320,.06,.04);if(R)pubMe();ventUI()}
+function ventExit(){if(!VS)return;const v=VENTS[VS.i];VS=null;me.x=v.ex;me.y=v.ey;VCD=Date.now()+3000;if(G&&G.ph==='play')botsOnVent({x:me.x,y:me.y});beep(220,.08,.04);if(R)pubMe();ventUI()}
+function doVent(){if(VS)ventExit();else ventEnter()}
 $('#aVent').addEventListener('click',doVent);$('#aUse').addEventListener('click',doUse);$('#aRep').addEventListener('click',doRep);$('#aKill').addEventListener('click',doKill);$('#aSab').addEventListener('click',doSab);$('#aDoor').addEventListener('click',doDoor);
 addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(view==='game'&&!$('#mnu').hidden){if(e.key==='Escape')closeMenu();return}keys[e.key.toLowerCase()]=1;if(view!=='game')return;const k=e.key.toLowerCase();if(k==='escape'&&!MG&&!$('#ov').classList.contains('show')){openMenu();return}if(k==='e')doUse();if(k==='r')doRep();if(k==='q')doKill();if(k==='v')doVent();if(k==='f')doDoor();if(k==='escape'&&MG){MG=null;closeOv()}});
 addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=0});
@@ -1199,7 +1221,7 @@ function updHud(force){const now=Date.now();if(!force&&now-lastHud<200)return;la
  const al=$('#alert');if(G.sab&&G.ph==='play'){const left=Math.max(0,Math.ceil((G.sab.d-hnow())/1000));al.style.display='block';al.textContent=`${SECT[G.sab.s].n} caindo! Vá ao switch · ${left}s`}else al.style.display='none';
  computeNear();const use=$('#aUse');use.disabled=!(near.fix||near.st||near.emg||near.cam);use.textContent=near.fix?'Consertar':near.st?'Tarefa':near.emg?'Emergência':near.cam?'Câmeras':'Usar';
  const rep=$('#aRep');rep.hidden=!pl.al;rep.disabled=near.body<0;
- drawCorner();const vb=$('#aVent');vb.hidden=!(h&&pl.al);if(h){vb.disabled=near.vent<0;vb.textContent=near.vent<0?'Duto':`Duto → ${VENTS[(near.vent+2)%VENTS.length].n}`}
+ drawCorner();const vb=$('#aVent');vb.hidden=!(h&&pl.al);if(h){const vc=Math.ceil((VCD-Date.now())/1000);vb.disabled=!VS&&(near.vent<0||vc>0);vb.textContent=VS?'Sair do duto':vc>0&&near.vent>=0?`Duto ${vc}s`:'Entrar no duto'}if(VS){use.disabled=true;rep.disabled=true}
  const k=$('#aKill'),s=$('#aSab');k.hidden=s.hidden=!(h&&pl.al);if(h){const kc=Math.ceil((G.kr-hnow())/1000),sc=Math.ceil((G.sr-hnow())/1000);k.disabled=kc>0||!near.kill;k.textContent=kc>0?`Desconectar ${kc}s`:'Desconectar';s.disabled=sc>0||!!G.sab;s.textContent=sc>0?`Sabotar ${sc}s`:'Sabotar'}
  const dB=$('#aDoor');dB.hidden=!(h&&pl.al&&G.md==='inf');if(!dB.hidden){const dc=Math.ceil(((G.dk||0)-hnow())/1000);dB.disabled=dc>0;dB.textContent=dc>0?`Trancar ${dc}s`:'Trancar porta'}}
 
@@ -1213,7 +1235,7 @@ cv.addEventListener('pointermove',e=>{if(!joy||e.pointerId!==joy.id)return;let d
 const endJoy=e=>{if(joy&&e.pointerId===joy.id){joy=null;$('#joy').style.display='none'}};cv.addEventListener('pointerup',endJoy);cv.addEventListener('pointercancel',endJoy);
 let lt=performance.now();
 function loop(t){requestAnimationFrame(loop);const dt=Math.min(.05,(t-lt)/1000);lt=t;if(view!=='game'||!G||!inGame())return;
- const pl=myPl(),ghost=!pl.al,canMove=G.ph==='play'&&$('#mnu').hidden&&!$('#ov').classList.contains('show')||(ghost&&OVK==='dead'&&false);
+ const pl=myPl(),ghost=!pl.al,canMove=G.ph==='play'&&!VS&&$('#mnu').hidden&&!$('#ov').classList.contains('show')||(ghost&&OVK==='dead'&&false);
  let vx=0,vy=0;if(canMove){if(keys.a||keys.arrowleft)vx-=1;if(keys.d||keys.arrowright)vx+=1;if(keys.w||keys.arrowup)vy-=1;if(keys.s||keys.arrowdown)vy+=1;if(joy){vx+=joy.dx;vy+=joy.dy}}
  const l=Math.hypot(vx,vy);if(l>1){vx/=l;vy/=l}me.mv=l>.15?1:0;if(vx)me.f=vx<0?-1:1;
  if(me.mv){const nx=me.x+vx*SPEED*dt,ny=me.y+vy*SPEED*dt,fr=ghost||hit(me.x,me.y);if(fr||!hit(nx,me.y))me.x=nx;if(fr||!hit(me.x,ny))me.y=ny;me.x=Math.max(40,Math.min(W-40,me.x));me.y=Math.max(40,Math.min(H-40,me.y))}
@@ -1235,8 +1257,8 @@ function visPoly(R){const ws=occ().filter(w=>w[0]<me.x+R&&w[0]+w[2]>me.x-R&&w[1]
  for(let i=0;i<N;i++){const a=i/N*Math.PI*2,dx=Math.cos(a),dy=Math.sin(a);let t=rayT(me.x,me.y,dx,dy,R,ws);if(t<R)t=Math.min(R,t+16);P.push(me.x+dx*t,me.y+dy*t)}return P}
 function plEnts(tt,vis,labels,camMode){const L=[],pl=myPl(),ghost=!pl.al&&!camMode;
  for(const b of G.bodies){if(!vis(b))continue;const p=G.pl[b.p];if(!p)continue;L.push([b.y,c=>bot(c,b.x,b.y,COLORS[p.c],p.h,1,0,tt,0,1)]);if(labels)labels.push(['desconectado',b.x,b.y-38,'#ff7a66',11])}
- for(const id of G.order){if(id===myPeer)continue;const p=G.pl[id];if(!p)continue;const d=disp[id];if(!d)continue;if(!p.al&&!ghost)continue;if(p.al&&!vis(d))continue;L.push([d.y,c=>bot(c,d.x,d.y,COLORS[p.c],p.h,d.f,d.m,tt,!p.al)]);if(labels)labels.push([p.dc?p.n+' (sem sinal)':p.n,d.x,d.y-50,p.dc?'#b8b2a2':!camMode&&id===near.kill?'#ff7a66':'#f2ecda',12])}
- if(pl.al||!camMode){L.push([me.y,c=>bot(c,me.x,me.y,COLORS[pl.c],pl.h,me.f,me.mv,tt,!pl.al)]);if(labels)labels.push([pl.n,me.x,me.y-50,'#ffe98a',12])}
+ for(const id of G.order){if(id===myPeer)continue;const p=G.pl[id];if(!p)continue;const d=disp[id];if(!d)continue;if(!p.al&&!ghost)continue;if(p.al&&!vis(d))continue;if(p.al&&PM[id]&&PM[id].presence&&PM[id].presence.vh)continue;L.push([d.y,c=>bot(c,d.x,d.y,COLORS[p.c],p.h,d.f,d.m,tt,!p.al)]);if(labels)labels.push([p.dc?p.n+' (sem sinal)':p.n,d.x,d.y-50,p.dc?'#b8b2a2':!camMode&&id===near.kill?'#ff7a66':'#f2ecda',12])}
+ if((pl.al||!camMode)&&!VS){L.push([me.y,c=>bot(c,me.x,me.y,COLORS[pl.c],pl.h,me.f,me.mv,tt,!pl.al)]);if(labels)labels.push([pl.n,me.x,me.y-50,'#ffe98a',12])}
  return L}
 function camWatched(){if(OVK==='C')return true;if(!G)return false;for(const id of G.order){if(id===myPeer)continue;const p=PM[id]&&PM[id].presence;if(p&&p.cam&&G.pl[id]&&G.pl[id].al)return true}return false}
 function drawLabels(m,labels,ox,oy,K,cx0,cy0){m.textAlign='center';m.lineJoin='round';for(const [t,x,y,col,fs,al] of labels){m.globalAlpha=al||1;const sx=ox+(x-cx0)*K,sy=oy+(y-cy0)*K;m.font=`700 ${fs*DPR}px "Pixelify Sans",sans-serif`;m.lineWidth=3.5*DPR;m.strokeStyle=OL;m.strokeText(t,sx,sy);m.fillStyle=col;m.fillText(t,sx,sy)}m.globalAlpha=1;m.textAlign='left'}
@@ -1286,6 +1308,7 @@ function label(c,x,y,n,tgt,meFlag){c.font='800 14px Manrope,sans-serif';c.textAl
 setInterval(()=>{if(isHost)hostTick();else if(R&&view==='game'&&Date.now()-hostSeen>90000&&G&&G.ph!=='lobby'){G=null;SS.clear();home('O anfitrião ficou sem conexão por muito tempo. A partida acabou.');try{R.leave()}catch(e){}R=null}
  if(OVK&&OVK[0]==='M'){const el=$('#mt');if(el&&G&&G.meet){const s=Math.max(0,Math.ceil((G.meet.end-hnow())/1000));el.textContent=`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`}}
  if(OVK==='map')drawMini();
+ if(VS){if(!G||G.ph!=='play'){VS=null;ventUI()}else{const r=Math.ceil((VS.end-Date.now())/1000);if(r<=0)ventExit();else{const e=$('#vt');if(e)e.textContent=r}}}
  {const n=$('#net');if(n){const lost=view==='game'&&R&&(!navigator.onLine||(!isHost&&Date.now()-hostSeen>5000));n.hidden=!lost;if(lost)n.textContent=!navigator.onLine?'Sem internet. Assim que voltar, você continua de onde parou.':'Conexão com o anfitrião instável. Reconectando…'}}
  if(R&&!solo&&Date.now()-(window.__ss||0)>1500){window.__ss=Date.now();saveSess()}},150);
 if(window.__T&&window.__T.api===undefined)window.__T.api={hit,CAMPC,seenId:id=>!!disp[id]&&seen(disp[id]),dispOf:id=>disp[id],get CFG(){return CFG},get view(){return view},me,near,ST,SWP,TABLE,PAIRS,ORD,WIRES,get G(){return G},get myPeer(){return myPeer},get MG(){return MG},act};
