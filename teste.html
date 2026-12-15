@@ -625,7 +625,7 @@ const ROOMS=[{n:'Recepção',s:0,x:80,y:80,w:460,h:400,d:'b'},{n:'Financeiro',s:
  {n:'RH',s:2,x:1780,y:120,w:440,h:300,d:'b',o:220},{n:'Telecom',s:-1,x:2360,y:100,w:380,h:400,d:'b'},{n:'Reunião',s:-1,x:2860,y:60,w:460,h:440,d:'b',o:80},
  {n:'Almoxarifado',s:-1,x:80,y:680,w:380,h:460,d:'r'},{n:'TI',s:-1,x:660,y:660,w:560,h:440,d:'t',o:120},{n:'Marketing',s:3,x:2260,y:680,w:500,h:420,d:'t'},
  {n:'Data Center',s:-1,x:80,y:1340,w:560,h:420,d:'t'},{n:'Laboratório',s:-1,x:1420,y:1480,w:560,h:320,d:'t',o:220},{n:'Diretoria',s:4,x:2280,y:1380,w:580,h:400,d:'t',o:60}];
-const CORR=[[80,500,1160,140],[1240,440,1000,180],[2240,520,1080,140],[480,640,140,540],[1400,580,640,700],[2800,660,140,560],[80,1180,1320,140],[2040,1220,1280,140],[1620,1280,180,200]];
+const CORR=[[80,500,1160,140],[1240,440,1000,180],[2240,520,1080,140],[480,640,140,540],[1400,580,640,780],[2800,660,140,560],[80,1180,1320,140],[2040,1220,1280,140],[1620,1280,180,200]];
 const HALL=CORR[4];
 const RMN=n=>ROOMS.find(r=>r.n===n);
 const ABBR={'Recepção':'Recep.','Financeiro':'Financ.','RH':'RH','Copa':'Copa','Marketing':'Mkt','TI':'TI','Diretoria':'Diret.','Data Center':'Data C.','Telecom':'Telec.','Reunião':'Reun.','Almoxarifado':'Almox.','Laboratório':'Lab.'};
@@ -655,7 +655,7 @@ ST.forEach((s,i)=>{s.id=i;s.room=s.r>=0?ROOMS[s.r].n:'Corredor';s.sec=s.r>=0&&RO
 const PLANTS=[[TABLE.x-220,TABLE.y+16],[TABLE.x+220,TABLE.y+16]];
 const DECO={};{const ti=RMN('TI'),dc=RMN('Data Center'),cp=RMN('Copa'),te=RMN('Telecom'),re=RMN('Reunião'),al=RMN('Almoxarifado'),lb=RMN('Laboratório');
  DECO.rack={x:ti.x+ti.w-80,yb:ti.y+152};DECO.dc=[[dc.x+40,dc.y+180],[dc.x+98,dc.y+180],[dc.x+400,dc.y+180],[dc.x+458,dc.y+180]];DECO.te={x:te.x+te.w-90,yb:te.y+156};
- DECO.copa={x:cp.x+30,yb:cp.y+118};DECO.ctab={x:cp.x+200,yb:cp.y+212};DECO.mtab={x:re.x+130,yb:re.y+320};DECO.box=[[al.x+30,al.y+150],[al.x+30,al.y+210],[al.x+90,al.y+150]];DECO.lab={x:lb.x+180,yb:lb.y+300}}
+ DECO.copa={x:cp.x+30,yb:cp.y+118};DECO.ctab={x:cp.x+200,yb:cp.y+212};DECO.mtab={x:re.x+130,yb:re.y+345};DECO.box=[[al.x+30,al.y+150],[al.x+30,al.y+210],[al.x+90,al.y+150]];DECO.lab={x:lb.x+180,yb:lb.y+300}}
 const PROPC=ST.filter(s=>s.t!=='tst').map(({x,y,t})=>t==='patch'?[x-32,y-60,64,102]:t==='crimp'?[x-46,y-26,92,50]:t==='equip'?[x-46,y-48,92,74]:[x-44,y-40,88,62])
  .concat([[DECO.rack.x,DECO.rack.yb-92,64,92],...DECO.dc.map(([x,yb])=>[x,yb-88,52,88]),[DECO.te.x,DECO.te.yb-92,64,92],[DECO.copa.x,DECO.copa.yb-58,200,58],[DECO.ctab.x,DECO.ctab.yb-68,80,68],
   [DECO.mtab.x,DECO.mtab.yb-80,200,80],...DECO.box.map(([x,yb])=>[x,yb-46,52,46]),[DECO.lab.x,DECO.lab.yb-40,160,40],[CAMPC.x-60,CAMPC.y-18,120,48]],PLANTS.map(([px,py])=>[px-12,py-6,24,20]));
@@ -1007,7 +1007,7 @@ function hostAct(id,a){const pl=G&&G.pl&&G.pl[id];if(!pl)return false;const now=
   if(t==='fix'){if(!pl.al||!G.sab||G.sab.s!==v)return false;G.sec[v]=0;G.sab=null;return true}
   if(t==='kill'){if(id!==hk||!pl.al||now<G.kr)return false;const tg=G.pl[v];if(!tg||!tg.al||v===hk)return false;const a1=posOf(id),a2=posOf(v);if(!a1||!a2||dist(a1,a2)>170)return false;tg.al=0;G.bodies.push({p:v,x:Math.round(a2.x),y:Math.round(a2.y)});G.kr=now+LVP[G.lv].kcd;if(solo&&G.order.some(isBot))botsOnKill(v);checkWin();return true}
   if(t==='sab'){if(id!==hk||!pl.al||now<G.sr||G.sab||G.sec[v]!==0)return false;startSab(v);G.sr=now+LVP[G.lv].kcd+10000;return true}
-  if(t==='report'||t==='emg'){if(!pl.al)return false;if(t==='emg'){if(!pl.em)return false;pl.em=0}else{const b=G.bodies[v];const p=posOf(id);if(!b||!p||dist(p,b)>230)return false}
+  if(t==='report'||t==='emg'){if(!pl.al)return false;if(t==='emg'){if(!pl.em)return false;pl.em=0}else{const b=G.bodies[v];const p=posOf(id);if(!b||!p||dist(p,b)>360)return false}
    G.ph='meet';G.dr=DOORS.map(()=>0);G.meet={by:id,why:t,who:t==='report'?G.bodies[v].p:null,end:now+LVP[G.lv].meet,votes:{}};if(solo&&G.order.some(isBot))G.meet.chat=botChat(id,G.meet.who);if(G.sab)G.sab.rem=Math.max(15000,G.sab.d-now);return true}}
  if(G.ph==='meet'&&t==='chat'){if(!pl.al)return false;const tx=String(v||'').replace(/\s+/g,' ').trim().slice(0,120);if(!tx||now-(pl.lc||0)<1200)return false;pl.lc=now;G.meet.chat=(G.meet.chat||[]).concat([{id,t:tx}]).slice(-40);if(solo&&G.order.some(isBot))botsHear(id,tx);return true}
  if(G.ph==='meet'&&t==='vote'){if(!pl.al||G.meet.votes[id]!==undefined)return false;if(v!=='skip'&&!(G.pl[v]&&G.pl[v].al))return false;G.meet.votes[id]=v;return true}
@@ -1243,7 +1243,7 @@ const near={};
 function computeNear(){const pl=myPl();near.st=null;near.fix=false;near.emg=false;near.body=-1;near.kill=null;near.vent=-1;near.cam=false;if(!pl||G.ph!=='play')return;if(pl.al&&dist(me,CAMPC)<85)near.cam=true;
  for(let i=0;i<pl.tk.length;i++){if(pl.dn&(1<<i))continue;const s=ST[pl.tk[i]];if(dist(me,tPos(pl,i))<75){near.st=s;break}}
  if(pl.al){if(G.sab&&dist(me,SWP[G.sab.s])<85)near.fix=true;if(pl.em&&dist(me,TABLE)<115)near.emg=true;
-  G.bodies.forEach((b,i)=>{if(near.body<0&&dist(me,b)<120&&seen(b))near.body=i});
+  G.bodies.forEach((b,i)=>{const d=dist(me,b);if(near.body<0&&d<150&&(d<70||seen(b)))near.body=i});
   if(amH()){VENTS.forEach((v,i)=>{if(near.vent<0&&dist(me,v)<65)near.vent=i});let best=null,bd=110;for(const id of G.order){if(id===myPeer||!G.pl[id].al)continue;const p=disp[id];if(p){const d=dist(me,p);if(d<bd&&seen(p)){bd=d;best=id}}}near.kill=best}}}
 function doUse(){if(!G||G.ph!=='play'||MG||$('#ov').classList.contains('show'))return;if(near.fix)return openFix(G.sab.s);if(near.st)return openTask(near.st);if(near.emg)return act('emg',1);if(near.cam)return openCams()}
 function doRep(){if(near.body>=0&&G.ph==='play')act('report',near.body)}
